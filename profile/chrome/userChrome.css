@@ -544,6 +544,15 @@
         letter-spacing: .06em;
         text-transform: uppercase;
       }
+      /* Collapsed launcher: Firefox fixes the label box at the group-label
+         size (24px with Titan's 28px tabs) but keeps its 8px inline padding,
+         leaving an 8px content box. A single-emoji name (or a text name's
+         first letter) is wider than that, so it starts at the padding edge
+         instead of centring in the bubble. Drop the padding in this state
+         only; expanded labels keep Firefox's padding. */
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-group-label {
+        padding-inline: 0 !important;
+      }
 
       /* Drop indicators keep Firefox's behaviour, only the colour changes. */
       & #tabbrowser-tabs[orient="vertical"] > .tab-drop-indicator,

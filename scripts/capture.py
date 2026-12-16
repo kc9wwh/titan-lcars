@@ -320,6 +320,26 @@ def check_vertical(d, wait):
     settle_chrome()
     assert rect('#nav-bar')[0] == 96, rect('#nav-bar')
 
+    # Tab-group label in the collapsed launcher: a single-emoji name must
+    # centre in its bubble. Firefox's 8px label padding leaves an 8px
+    # content box in the fixed 24px label, pushing the glyph right; the
+    # frame drops that padding when collapsed (see userChrome.css).
+    v("window.BrowserCommands.openTab(); window.BrowserCommands.openTab()")
+    wait.until(lambda _: v("return [...gBrowser.tabs].filter(t=>!t.pinned).every(t=>t.hasAttribute('fadein'))"))
+    v("gBrowser.addTabGroup([...gBrowser.tabs].filter(t=>!t.pinned).slice(-2), {label:'🚧', color:'blue'})")
+    wait.until(lambda _: v("return document.querySelectorAll('tab-group').length") == 1)
+    if expanded():
+        assert toggle_launcher() is False
+    offset = v("""const lab=document.querySelector('.tab-group-label');
+                  const b=lab.getBoundingClientRect();
+                  const rg=document.createRange(); rg.selectNodeContents(lab);
+                  const t=rg.getBoundingClientRect();
+                  return (t.x + t.width / 2) - (b.x + b.width / 2)""")
+    assert abs(offset) <= 1, offset
+    v("gBrowser.removeTabGroup(gBrowser.tabGroups[0])")
+    wait.until(lambda _: v("return document.querySelectorAll('tab-group').length") == 0)
+    assert toggle_launcher() is True
+
     # Right-hand sidebar: no frame at all.
     v("Services.prefs.setBoolPref('sidebar.position_start', false)")
     wait.until(lambda _: v("return document.getElementById('sidebar-container').hasAttribute('sidebar-positionend')"))
@@ -352,7 +372,7 @@ def check_vertical(d, wait):
         assert restored.getpixel((8, y))[:3] == (82, 89, 110), f'horizontal elbow at {y}'
     assert restored.getpixel((30, 200))[:3] == (28, 60, 85), 'horizontal rail not painted'
     assert restored.getpixel((30, 450))[:3] == (255, 151, 123), 'horizontal tabs panel missing'
-    print('vertical: no-restart switch, visibility modes, expand/collapse, pin, reorder, history, widths, narrow, slim-rail pref, right sidebar, fullscreen and restore passed')
+    print('vertical: no-restart switch, visibility modes, expand/collapse, pin, reorder, history, widths, narrow, slim-rail pref, emoji group label, right sidebar, fullscreen and restore passed')
     set_vertical(True)
 
 
