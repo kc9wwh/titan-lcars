@@ -1,0 +1,11 @@
+{
+  "name": "titan-lcars",
+  "private": true,
+  "description": "Titan LCARS for Firefox. CI tooling only - the add-ons live in theme/ and newtab/.",
+  "scripts": {
+    "lint": "web-ext lint -s theme --warnings-as-errors && web-ext lint -s newtab --warnings-as-errors"
+  },
+  "devDependencies": {
+    "web-ext": "10.10.0"
+  }
+}

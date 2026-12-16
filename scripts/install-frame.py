@@ -113,6 +113,12 @@ def main(argv):
     if dest.exists() or dest.is_symlink():
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup = profile / f"chrome.titan-backup-{stamp}"
+        # A reinstall within the same second must not collide with the
+        # backup just made; suffix until the name is free.
+        counter = 1
+        while backup.exists() or backup.is_symlink():
+            counter += 1
+            backup = profile / f"chrome.titan-backup-{stamp}-{counter}"
     user_js = profile / "user.js"
     pref_line = f'user_pref("{PREF}", true);'
     existing = user_js.read_text(encoding="utf-8") if user_js.is_file() else ""

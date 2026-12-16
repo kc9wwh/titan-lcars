@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint-build:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # v7: first majors with SHA-256 repository support; v4.2.2 fails here
+      # with "mismatched algorithms: client sha1; server sha256".
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history for secret scanning
+          # Fetch the PR head by ref name. The default pull_request checkout
+          # fetches GitHub's synthetic merge SHA, which this repo's server
+          # refuses ("couldn't find remote ref <merge-sha>").
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.number) || github.ref }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install web-ext from lockfile (no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Lint both extensions
+        run: |
+          ./node_modules/.bin/web-ext lint -s theme --warnings-as-errors
+          ./node_modules/.bin/web-ext lint -s newtab --warnings-as-errors
+
+      - name: Shell and Python static checks
+        run: |
+          shellcheck scripts/*.sh
+          python3 -c "import ast, glob; [ast.parse(open(f).read(), f) for f in sorted(glob.glob('scripts/*.py') + glob.glob('tests/*.py'))]"
+
+      - name: No tracked junk or personal paths
+        run: |
+          if git ls-files | grep -E '(^|/)(\.DS_Store|__pycache__/)'; then
+            echo "tracked junk found (see .gitignore)"; exit 1
+          fi
+          if git grep -I -nE '/Users/[A-Za-z][A-Za-z0-9_-]*' -- .; then
+            echo "personal home path found in tracked files"; exit 1
+          fi
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Installer tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Build packages
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          bash scripts/package.sh
+          bash scripts/package-frame.sh
+
+      - name: Artifact assertions
+        run: python3 tests/check_artifacts.py
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error

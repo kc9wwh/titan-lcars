@@ -37,8 +37,9 @@ This is a CSS glass effect, not desktop transparency. The image appears only ins
 
 ## Build and test
 
-* `bash scripts/package.sh` requires `web-ext` on PATH. Lint both extensions and build unsigned `dist/titan-lcars-{theme,newtab}.xpi` and matching ZIPs. The frame is not an extension.
+* `bash scripts/package.sh` builds with the pinned `web-ext`: run `npm ci --ignore-scripts` once, then `export PATH="$PWD/node_modules/.bin:$PATH"`. Lint both extensions and build unsigned `dist/titan-lcars-{theme,newtab}.xpi` and matching ZIPs. The frame is not an extension. `dist/` is git-ignored; packages ship attached to GitHub Releases.
 * `bash scripts/package-frame.sh` builds `dist/titan-lcars-frame.zip` with the `chrome/` tree and the installer; no `web-ext` needed.
+* `python3 -m unittest discover -s tests -v` tests the frame installer against fake profiles; `python3 tests/check_artifacts.py` verifies the built packages. GitHub Actions (`.github/workflows/ci.yml`) runs lint, static checks, secret scanning, tests and builds on every PR.
 * `bash scripts/capture.sh` runs headlessly in disposable profiles with the built XPIs. Requires Python 3, Pillow, recent Selenium with `install_web_extension` support, and GeckoDriver 0.37.1 on PATH or in `GECKODRIVER`. The local driver needs browser chrome access for geometry and screenshot tests. No desktop capture or personal profile.
 * `./scripts/dev.sh` opens an **interactive** Titan Firefox preview. It refreshes the frame and temporarily loads both add-ons from source on every launch. The dedicated profile keeps wallpaper and shortcuts between runs. Requires Python 3; no Python packages, build, or manual add-on installation needed.
 * `python3 scripts/check-dev.py` tests the launcher headlessly across two launches under a disposable home. It uses the same Selenium, Pillow, and GeckoDriver dependencies as the capture script.

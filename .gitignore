@@ -1,0 +1,12 @@
+# Build output - attached to GitHub Releases, never committed
+dist/
+
+# Node - CI tooling only (web-ext); never shipped in the packages
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
