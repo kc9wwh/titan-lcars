@@ -13,8 +13,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  pin:
+    name: Read Firefox pin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      firefox: ${{ steps.pin.outputs.firefox }}
+      geckodriver: ${{ steps.pin.outputs.geckodriver }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.number) || github.ref }}
+
+      - name: Read .github/firefox-pin.txt
+        id: pin
+        run: |
+          set -euo pipefail
+          pin() { sed -n "s/^$1=//p" .github/firefox-pin.txt | tail -1; }
+          firefox="$(pin FIREFOX_MAJOR)"
+          geckodriver="$(pin GECKODRIVER_VERSION)"
+          test -n "$firefox" && test -n "$geckodriver"
+          echo "firefox=$firefox" >> "$GITHUB_OUTPUT"
+          echo "geckodriver=$geckodriver" >> "$GITHUB_OUTPUT"
+
   firefox:
     name: Firefox ${{ matrix.firefox }}
+    needs: pin
     runs-on: macos-latest
     timeout-minutes: 60
     # Latest is advisory until it has a green streak; the pinned leg gates.
@@ -23,13 +48,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - firefox: "162"
+          - firefox: ${{ needs.pin.outputs.firefox }}
             gate: true
           - firefox: latest
             gate: false
     env:
       FIREFOX_VERSION: ${{ matrix.firefox }}
-      GECKODRIVER_VERSION: "0.37.1"
+      GECKODRIVER_VERSION: ${{ needs.pin.outputs.geckodriver }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

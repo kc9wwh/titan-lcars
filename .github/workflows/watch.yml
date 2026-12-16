@@ -1,0 +1,154 @@
+name: Version watcher
+
+# Daily check of Mozilla's release feed against .github/firefox-pin.txt.
+# When a new Firefox major ships, the Titan LCARS Ops GitHub App opens one
+# draft PR bumping the pin (and GeckoDriver too when upstream has a newer
+# release). Human review and merge only; nothing is auto-merged. Once ESR
+# reaches the Nova threshold (ESR_NOVA_MIN in the pin file) the App opens a
+# single tracking issue.
+#
+# One-time GitHub App setup (repository settings):
+#   - App permissions: Contents read/write, Pull requests read/write,
+#     Issues read/write (Metadata read is implied).
+#   - Install the App on kc9wwh/titan-lcars.
+#   - Variable TITAN_APP_CLIENT_ID = the App's Client ID.
+#   - Secret TITAN_APP_PRIVATE_KEY = the App's generated .pem private key.
+# Until both are set the job only logs that a bump is pending.
+
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check Mozilla release feed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_CLIENT_ID: ${{ vars.TITAN_APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.TITAN_APP_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Mozilla feed against pin
+        id: watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/watch-firefox.py check
+
+      - name: Mint Titan LCARS Ops App token
+        id: app
+        if: >-
+          (steps.watch.outputs.bump == 'true' || steps.watch.outputs.esr_nova == 'true')
+          && env.APP_CLIENT_ID != '' && env.APP_PRIVATE_KEY != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ env.APP_CLIENT_ID }}
+          private-key: ${{ env.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Open draft bump PR
+        if: steps.watch.outputs.bump == 'true' && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          CURRENT_MAJOR: ${{ steps.watch.outputs.current_major }}
+          NEXT_MAJOR: ${{ steps.watch.outputs.next_major }}
+          LATEST_VERSION: ${{ steps.watch.outputs.latest_version }}
+          DRIVER_CURRENT: ${{ steps.watch.outputs.geckodriver_current }}
+          DRIVER_NEXT: ${{ steps.watch.outputs.geckodriver_next }}
+          DRIVER_BUMP: ${{ steps.watch.outputs.geckodriver_bump }}
+        run: |
+          set -euo pipefail
+          branch="ops/firefox-${NEXT_MAJOR}"
+
+          existing=$(gh pr list --repo "$GITHUB_REPOSITORY" --state all \
+            --head "$branch" --limit 1 --json number --jq 'length')
+          if [[ "$existing" != "0" ]]; then
+            echo "A PR for $branch already exists (open, merged or closed); skipping."
+            exit 0
+          fi
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null 2>&1; then
+            echo "Branch $branch already exists; skipping."
+            exit 0
+          fi
+
+          python3 scripts/watch-firefox.py apply --major "$NEXT_MAJOR" --geckodriver "$DRIVER_NEXT"
+          git config user.name "Titan LCARS Ops[bot]"
+          git config user.email "titan-lcars-ops[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add .github/firefox-pin.txt
+          git commit -m "Bump browser gate to Firefox ${NEXT_MAJOR} (${LATEST_VERSION})"
+
+          if [[ "$DRIVER_BUMP" == "true" ]]; then
+            driver_line="- GeckoDriver: \`${DRIVER_CURRENT}\` -> \`${DRIVER_NEXT}\` (newest upstream release)"
+          else
+            driver_line="- GeckoDriver stays at \`${DRIVER_CURRENT}\` (no newer upstream release)"
+          fi
+          sed 's/^ *//' > "$RUNNER_TEMP/pr-body.md" <<EOF
+          Mozilla's release feed now lists Firefox \`${LATEST_VERSION}\` as the latest stable release; the browser-test pin is still on ${CURRENT_MAJOR}.
+
+          ## Changes
+
+          - Firefox pin: \`${CURRENT_MAJOR}\` -> \`${NEXT_MAJOR}\` in \`.github/firefox-pin.txt\`; \`tests/install-browser.sh\` resolves the newest ${NEXT_MAJOR} patch from archive.mozilla.org.
+          ${driver_line}
+
+          ## Review
+
+          - [ ] \`Firefox ${NEXT_MAJOR}\` browser leg (smoke + capture) passes; compare its capture artifacts against the current references.
+          - [ ] The advisory \`Firefox latest\` leg looks reasonable.
+          - [ ] Mark ready and merge by hand.
+
+          This is a draft opened by Titan LCARS Ops; nothing is auto-merged.
+          EOF
+
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
+            push "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --draft \
+            --base main --head "$branch" \
+            --title "Bump browser gate to Firefox ${NEXT_MAJOR} (${LATEST_VERSION})" \
+            --body-file "$RUNNER_TEMP/pr-body.md"
+
+      - name: Flag ESR Nova parity
+        if: steps.watch.outputs.esr_nova == 'true' && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ESR_VERSION: ${{ steps.watch.outputs.esr_version }}
+          ESR_MIN: ${{ steps.watch.outputs.esr_nova_min }}
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all \
+            --search '"ESR carries Nova" in:title' --limit 1 --json number --jq 'length')
+          if [[ "$existing" != "0" ]]; then
+            echo "ESR Nova tracking issue already exists; skipping."
+            exit 0
+          fi
+          sed 's/^ *//' > "$RUNNER_TEMP/esr-body.md" <<EOF
+          The daily watcher sees \`FIREFOX_ESR\` at ${ESR_VERSION}, which has reached the Nova threshold (${ESR_MIN}) in \`.github/firefox-pin.txt\`.
+
+          \`browser.yml\` dropped the ESR leg while ESR was pre-Nova. Consider adding an ESR leg to the matrix and updating the pin notes.
+
+          Opened once by Titan LCARS Ops.
+          EOF
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "ESR carries Nova (FIREFOX_ESR ${ESR_VERSION})" \
+            --body-file "$RUNNER_TEMP/esr-body.md"
+
+      - name: Report missing App configuration
+        if: >-
+          (steps.watch.outputs.bump == 'true' || steps.watch.outputs.esr_nova == 'true')
+          && (env.APP_CLIENT_ID == '' || env.APP_PRIVATE_KEY == '')
+        run: |
+          echo "::warning::A watcher action is pending, but the Titan LCARS Ops App is not configured (vars.TITAN_APP_CLIENT_ID / secrets.TITAN_APP_PRIVATE_KEY). Nothing was opened."

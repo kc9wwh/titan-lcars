@@ -2,18 +2,31 @@
 # Fetch a pinned Firefox and GeckoDriver for the browser tests (macOS).
 #
 # Usage:
+#   tests/install-browser.sh                       # pinned values
+#   tests/install-browser.sh resolve               # print build only
 #   FIREFOX_VERSION=162 GECKODRIVER_VERSION=0.37.1 tests/install-browser.sh
 #   FIREFOX_VERSION=latest GECKODRIVER_VERSION=0.37.1 tests/install-browser.sh
-#   FIREFOX_VERSION=162 tests/install-browser.sh resolve   # print build only
 #
-# FIREFOX_VERSION is a major ("162", resolves to its newest patch from the
-# Mozilla archive) or "latest" (current stable from Mozilla's release feed).
-# Installs into ~/.cache/titan and, on GitHub Actions, exports FIREFOX and
-# GECKODRIVER through $GITHUB_ENV.
+# Defaults come from .github/firefox-pin.txt. FIREFOX_VERSION is a major
+# ("162", resolves to its newest patch from the Mozilla archive) or "latest"
+# (current stable from Mozilla's release feed). Installs into ~/.cache/titan
+# and, on GitHub Actions, exports FIREFOX and GECKODRIVER through $GITHUB_ENV.
 set -euo pipefail
 
-FIREFOX_VERSION="${FIREFOX_VERSION:?set FIREFOX_VERSION (a major like 162, or 'latest')}"
-GECKODRIVER_VERSION="${GECKODRIVER_VERSION:?set GECKODRIVER_VERSION}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PIN="$ROOT/.github/firefox-pin.txt"
+pin_value() {
+    sed -n "s/^$1=//p" "$PIN" | tail -1
+}
+
+if [[ -z "${FIREFOX_VERSION:-}" ]]; then
+    FIREFOX_VERSION="$(pin_value FIREFOX_MAJOR)"
+fi
+if [[ -z "${GECKODRIVER_VERSION:-}" ]]; then
+    GECKODRIVER_VERSION="$(pin_value GECKODRIVER_VERSION)"
+fi
+FIREFOX_VERSION="${FIREFOX_VERSION:?missing FIREFOX_MAJOR in .github/firefox-pin.txt (or set FIREFOX_VERSION)}"
+GECKODRIVER_VERSION="${GECKODRIVER_VERSION:?missing GECKODRIVER_VERSION in .github/firefox-pin.txt (or set it)}"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/titan"
 PRODUCT_JSON=https://product-details.mozilla.org/1.0/firefox_versions.json
 ARCH="$(uname -m)"

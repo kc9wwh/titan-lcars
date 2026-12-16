@@ -1,0 +1,9 @@
+# Firefox browser-test pin. Read by browser.yml, tests/install-browser.sh and
+# the daily release watcher (watch.yml). The watcher opens one draft PR per
+# new major, bumping FIREFOX_MAJOR and (when upstream has a newer release)
+# GECKODRIVER_VERSION together.
+FIREFOX_MAJOR=162
+GECKODRIVER_VERSION=0.37.1
+# ESR major that carries the Nova theme. The browser matrix omits ESR until
+# then; the watcher opens a single tracking issue when FIREFOX_ESR reaches it.
+ESR_NOVA_MIN=157
