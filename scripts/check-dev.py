@@ -19,16 +19,19 @@ from dev import DEFAULT_FIREFOX, ROOT
 
 def check_launch(home, profile, port, firefox, env, run):
     log = home / f"run-{run}.log"
+    service_log = home / f"geckodriver-{run}.log"
     with log.open("wb") as output:
         process = subprocess.Popen([str(ROOT / "scripts/dev.sh")], env=env,
                                    stdout=output, stderr=subprocess.STDOUT)
     driver = None
+    service_output = service_log.open("wb")
     try:
         opts = webdriver.FirefoxOptions()
         opts.binary_location = firefox
         driver = webdriver.Firefox(options=opts, service=Service(
             os.environ.get("GECKODRIVER"),
-            service_args=["--connect-existing", "--marionette-port", str(port)],
+            service_args=["--connect-existing", "--marionette-port", str(port), "-vv"],
+            log_output=service_output,
         ))
         wait = WebDriverWait(driver, 15)
         try:
@@ -86,6 +89,10 @@ def check_launch(home, profile, port, firefox, env, run):
         print(f"Launch {run}: both add-ons active, frame loaded, dashboard opened")
     except Exception:
         print(log.read_text(encoding="utf-8", errors="replace"))
+        print(service_log.read_text(encoding="utf-8", errors="replace"))
+        for crash in sorted((home / "Library/Logs/DiagnosticReports").glob("*")):
+            print(f"--- crash report: {crash.name}")
+            print(crash.read_text(encoding="utf-8", errors="replace"))
         raise
     finally:
         if process.poll() is None:
@@ -93,6 +100,7 @@ def check_launch(home, profile, port, firefox, env, run):
             process.wait(timeout=20)
         if driver:
             driver.quit()
+        service_output.close()
 
 
 def main():

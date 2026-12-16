@@ -72,6 +72,7 @@ jobs:
         run: python3 scripts/check-dev.py
 
       - name: Frame and dashboard regression suite
+        if: always() # still run when smoke fails, so one run reports both
         env:
           CAPTURE_OUT: ${{ runner.temp }}/captures
         run: bash scripts/capture.sh
