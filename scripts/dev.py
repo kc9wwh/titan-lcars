@@ -136,17 +136,20 @@ def show_dashboard(connection, stream, addon_id):
         return
     url = manifest.rsplit("/", 1)[0] + "/newtab.html"
     # The startup tab may not be selected yet when the debugger socket comes
-    # up, especially on slow machines; retry briefly instead of leaving the
-    # blank page open.
+    # up (and listTabs also reports tabs of hidden windows), so prefer the
+    # exact startup URL, then any selected blank tab, and retry briefly.
     deadline = time.monotonic() + 10
     while True:
         tabs = request(connection, stream, "root", "listTabs")["tabs"]
-        for tab in tabs:
-            if tab.get("selected") and (tab.get("url") or "").startswith("about:blank"):
-                request(connection, stream, tab["actor"], "navigateTo", url=url, waitForLoad=False)
-                return
+        exact = [t for t in tabs if t.get("url") == STARTUP_TAB]
+        selected = [t for t in tabs if t.get("selected") and (t.get("url") or "").startswith("about:blank")]
+        blank = [t for t in tabs if (t.get("url") or "").startswith("about:blank")]
+        target = next(iter(exact or selected or blank), None)
+        if target:
+            request(connection, stream, target["actor"], "navigateTo", url=url, waitForLoad=False)
+            return
         if time.monotonic() >= deadline:
-            print("Titan development: no selected startup tab found; leaving it as is.", flush=True)
+            print(f"Titan development: no startup tab to navigate; tabs: {[(t.get('url'), t.get('selected')) for t in tabs]}", flush=True)
             return
         time.sleep(0.2)
 
