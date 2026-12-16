@@ -1,0 +1,119 @@
+/* The extension paints its own glass. The surrounding Firefox frame uses the
+   same base color; neither layer changes the opacity of web content. */
+:root {
+  color-scheme: dark;
+  --t-black: #101725;
+  --t-dim: #d1daeb;
+  --t-label-hi: #d7e1f4;
+  --t-pill: #aab9d1;
+  --t-pill-allday: #384762;
+  --t-accent: #ffa58d;
+  --opacity: .7;
+  --blur: 6px;
+}
+body { isolation: isolate; }
+.glass {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 22px;
+}
+#wallpaper {
+  position: absolute;
+  inset: calc(-2 * var(--blur));
+  width: calc(100% + 4 * var(--blur));
+  height: calc(100% + 4 * var(--blur));
+  object-fit: cover;
+  opacity: var(--opacity);
+  filter: blur(var(--blur));
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, #08101f99, #08162961 50%, #181b331c);
+  box-shadow: inset 0 1px 1px #ffffff5e, inset 1px 0 #deefff30,
+    inset -1px -1px #e4f6ff24, inset 0 0 30px #9bc9ff12;
+}
+/* Keep text legible over bright imported images without fading the UI. */
+body.custom-wallpaper .glass::after {
+  background: linear-gradient(to bottom, #071020b8 0 min(720px, 100%), #07102054 100%);
+}
+@media (min-width: 860px) {
+  body.custom-wallpaper .glass::after {
+    background: linear-gradient(to bottom, #071020b8 0 min(540px, 100%), #07102054 100%);
+  }
+}
+.clock, .readouts, .section-title, .agenda-text { text-shadow: 0 2px 12px #060c2180; }
+.search-row input, #appearance, #wallpaper-panel {
+  background: linear-gradient(120deg, #c5deff15, #92bfec05), #0d192ec4;
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: inset 0 1px #ffffff40, inset -1px 0 #ffffff20, 0 6px 18px #060e211c;
+}
+.shortcuts-grid a {
+  background-image: linear-gradient(#ffffff2e, #ffffff00);
+  box-shadow: inset 0 1px #fff6, inset 0 -1px #0b142633, 0 3px 8px #0c14252e;
+}
+button {
+  color: var(--t-numeral);
+  font: 700 13px/1.3 Antonio, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  background: #c3dcff24;
+  border: 1px solid #ffffff30;
+  border-radius: 20px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+#appearance {
+  position: absolute;
+  top: 24px;
+  right: max(24px, (100vw - 1400px) / 2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#appearance:hover, button:hover:not(:disabled), #choose {
+  background: var(--t-accent);
+  color: #101725;
+}
+#choose:hover { background: var(--t-numeral); }
+button:disabled { opacity: .6; cursor: default; }
+:is(button, input[type=range]):focus-visible { outline: 2px solid var(--t-accent); outline-offset: 3px; }
+#wallpaper-panel {
+  margin: 0;
+  position: fixed;
+  inset: 16px max(16px, (100vw - 1420px) / 2) auto auto;
+  width: min(300px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid #ddecff47;
+  border-radius: 22px;
+  background-color: #101b30fa;
+  color: var(--t-numeral);
+  box-shadow: inset 0 1px #ffffff3b, 0 14px 42px #0308177a;
+  letter-spacing: .03em;
+}
+body:has(#wallpaper-panel:popover-open) #appearance { opacity: 0; }
+#wallpaper-panel :is(header, label) { display: flex; align-items: center; justify-content: space-between; }
+#wallpaper-panel header { margin-bottom: 16px; }
+#wallpaper-panel header button { font: 22px/1 sans-serif; padding: 4px; width: 32px; }
+#wallpaper-panel p { margin: 8px 0 20px; color: var(--t-dim); font-size: 14px; }
+#wallpaper-panel output { color: var(--t-accent); }
+#wallpaper-panel input[type=range] { display: block; width: 100%; margin: 6px 0 16px; accent-color: var(--t-accent); }
+#wallpaper-panel #wallpaper-status { margin: 10px 0 0; }
+#wallpaper-status:empty { display: none; }
+@media (max-width: 740px) {
+  #appearance span { display: none; }
+  #appearance { padding: 8px; }
+}
+@media (max-width: 500px) {
+  .clock { padding-right: 44px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #appearance, #wallpaper-panel, .search-row input { backdrop-filter: none; background-color: #162339; }
+}

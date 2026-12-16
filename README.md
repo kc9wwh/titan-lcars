@@ -1,0 +1,54 @@
+# Titan LCARS for Firefox
+
+The optional, unsupported LCARS frame targets Firefox 162.0 on macOS with Nova and horizontal or vertical tabs (sidebar on the left). The color theme and dashboard work without the frame. Local builds produce unsigned packages; signed beta builds are unlisted.
+
+[Comparisons and results](docs/comparison/README.md) · [Preview](docs/INSTALL.md) · [Maintenance](docs/FRAGILITY.md) · [TODO](TODO.md)
+
+## Install
+
+Two minutes, two parts. The add-ons work on their own; the frame is the optional top layer.
+
+1. **Install the add-ons** — open each link in Firefox and choose **Add**:
+   * [Titan LCARS 0.2.0](https://addons.mozilla.org/firefox/downloads/file/5404855/3cbc6bbe145d46309846-0.2.0.xpi) — the colour theme.
+   * [Titan LCARS New Tab 0.3.0](https://addons.mozilla.org/firefox/downloads/file/5404850/b66d9234021b48bab485-0.3.0.xpi) — the dashboard. Confirm the new-tab replacement if Firefox asks.
+2. **Add the frame** (same LCARS surround as the screenshots):
+   * Easiest: quit Firefox, then in a terminal in this folder run `./scripts/install-frame.sh`. It copies `profile/chrome/` into your default profile (backing up any existing `chrome/` folder) and switches on the one preference the frame needs. Restart Firefox.
+   * By hand: quit Firefox. Type `about:supporting-information` in the address bar and click **Open Folder** beside **Profile Folder**. Create a folder named `chrome` inside it and copy everything from `profile/chrome/` into it (`userChrome.css`, the five `elbow`/`rail` SVGs, and the `fonts/` folder). Then open `about:config`, create the boolean preference `toolkit.legacyUserProfileCustomizations.stylesheets` and set it to `true`. Restart Firefox.
+
+To uninstall the frame: quit Firefox, delete the profile's `chrome/` folder (or rename your `chrome.titan-backup-*` folder back to `chrome/`), and remove the two Titan lines the installer added to `user.js`. The add-ons uninstall normally from `about:addons`. Full details, including the developer preview, are in [docs/INSTALL.md](docs/INSTALL.md).
+
+**Known limitation:** vertical tabs are supported with the sidebar on the **left** only. If you move the sidebar to the right (`sidebar.position_start` off), the frame deliberately steps aside and Firefox's native chrome shows through — a few Titan colours (nav buttons, URL field) still apply, but the elbows, rails and tab pills do not.
+
+## Vertical tabs: the slim rail option
+
+With vertical tabs turned on (sidebar on the left), the frame wraps the native launcher. Below 860 px wide the outer column already drops from 96 px to 32 px. To get that extra 64 px of page width at any window size, create a boolean preference in `about:config`:
+
+`titan.verticalSlimRail` = `true`
+
+The rail panels drop out, the elbows narrow to a 20 px bar, and the page gains 64 px at any window size. It takes effect immediately, with no restart; set it to `false` to restore the full frame. Horizontal tabs are unaffected.
+
+## Glass and wallpaper
+
+[Glass preview](docs/comparison/main-glass.png) · [Wallpaper settings](docs/comparison/wallpaper-settings.png)
+
+Use **Wallpaper** at the top right of a new tab (the picture icon on narrow screens). Choose a JPG, PNG or WebP up to 25 MiB. Firefox saves a local JPEG copy, up to 3,200 px on the long side, not the file path. Opacity (0–100%) and blur (0–32 px) preview live. Open dashboards in the same profile update when you commit a change. **Restore Titan** removes the saved image and resets both sliders to 70% and 6 px. It leaves shortcuts alone.
+
+This is a CSS glass effect, not desktop transparency. The image appears only inside the dashboard. A dark tint keeps labels legible even at full opacity. The frame has its own matching slate backdrop. The outer elbow fill extends to the edge so macOS controls the window radius.
+
+## Build and test
+
+* `bash scripts/package.sh` requires `web-ext` on PATH. Lint both extensions and build unsigned `dist/titan-lcars-{theme,newtab}.xpi` and matching ZIPs. The frame is not an extension.
+* `bash scripts/package-frame.sh` builds `dist/titan-lcars-frame.zip` with the `chrome/` tree and the installer; no `web-ext` needed.
+* `bash scripts/capture.sh` runs headlessly in disposable profiles with the built XPIs. Requires Python 3, Pillow, recent Selenium with `install_web_extension` support, and GeckoDriver 0.37.1 on PATH or in `GECKODRIVER`. The local driver needs browser chrome access for geometry and screenshot tests. No desktop capture or personal profile.
+* `./scripts/dev.sh` opens an **interactive** Titan Firefox preview. It refreshes the frame and temporarily loads both add-ons from source on every launch. The dedicated profile keeps wallpaper and shortcuts between runs. Requires Python 3; no Python packages, build, or manual add-on installation needed.
+* `python3 scripts/check-dev.py` tests the launcher headlessly across two launches under a disposable home. It uses the same Selenium, Pillow, and GeckoDriver dependencies as the capture script.
+* `python3 scripts/rail.py` requires FontTools only to regenerate the included artwork. The rail uses outlines from bundled OFL Antonio fonts so labels do not stretch or require system fonts.
+
+## Dashboard permissions
+
+* `search` submits queries to Firefox's default search engine in the current tab.
+* `storage` saves the wallpaper, appearance settings and six editable shortcuts locally: Mail, Calendar, Drive, Issues, Docs and Chat. Edit them in extension Preferences.
+* `downloads` counts entries returned by Firefox download history, not just active transfers.
+* `management` counts enabled extensions, including this dashboard. Neither extension details nor downloads are stored.
+
+Counting tabs in the current window via `tabs.query` needs no `tabs` permission. The dashboard loads only local assets. Searches and link navigation happen on user action. The agenda is intentionally unlinked.

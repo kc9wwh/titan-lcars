@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" preserveAspectRatio="xMidYMid slice">
+  <title>Titan · Polar orbit</title>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".45">
+      <stop stop-color="#122039"/><stop offset=".52" stop-color="#25456a"/><stop offset="1" stop-color="#654961"/>
+    </linearGradient>
+    <linearGradient id="sunrise" x1=".35" y1="1" x2=".8" y2="0">
+      <stop stop-color="#152946"/><stop offset=".64" stop-color="#524f91"/><stop offset=".92" stop-color="#e78482"/><stop offset="1" stop-color="#ffd5b4"/>
+    </linearGradient>
+    <linearGradient id="haze" x1=".1" y1=".8" x2="1" y2=".15">
+      <stop stop-color="#114474"/><stop offset=".53" stop-color="#39769d"/><stop offset=".8" stop-color="#9999c8"/><stop offset="1" stop-color="#f2af9f"/>
+    </linearGradient>
+    <linearGradient id="ice" x1=".35" y1=".5" x2=".95" y2=".7">
+      <stop stop-color="#142542"/><stop offset=".25" stop-color="#3176a0"/><stop offset=".52" stop-color="#7cd6ef"/><stop offset=".62" stop-color="#688fc6"/><stop offset="1" stop-color="#203665"/>
+    </linearGradient>
+    <linearGradient id="depth" x1=".5" y1=".3" x2=".6" y2="1">
+      <stop stop-color="#18244b"/><stop offset=".6" stop-color="#214369"/><stop offset="1" stop-color="#16324b"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#night)" d="M0 0H1600V1000H0Z"/>
+  <path fill="url(#sunrise)" d="M60 1000C1130 650 870 85 1600 34V1000Z"/>
+  <path fill="url(#haze)" d="M0 780C900 980 910 172 1600 200V1000H0Z"/>
+  <path fill="url(#ice)" d="M0 440C740 1110 1130 980 1600 42V1000H0Z"/>
+  <path fill="url(#depth)" d="M0 590C550 420 725 1210 1600 377V1000H0Z"/>
+  <path fill="url(#ice)" opacity=".45" d="M0 620Q330 300 880 1000H0Z"/>
+</svg>

@@ -1,0 +1,20 @@
+# Titan LCARS TODO
+
+Current baseline: provisionally signed, unlisted theme and dashboard. The optional LCARS frame uses `userChrome.css`; it currently supports horizontal or vertical tabs on macOS with Firefox 162 Nova.
+
+## Next builds
+
+* [x] **Vertical tabs:** Build a vertical LCARS frame around Firefox’s native tab sidebar. Keep the existing horizontal layout intact. Check expanded and collapsed modes, pinned tabs, tab drag/reorder, sidebar controls, and narrow windows. Switch between orientations without restarting.
+* [x] **Slim rail option:** Let vertical-tab users reclaim the 64 px outer column at any window width. Opt in with the `titan.verticalSlimRail` boolean pref in `about:config`; applies live, horizontal tabs unaffected.
+* [ ] **Right-hand sidebar:** Mirror the frame when the vertical-tab launcher is placed on the right. Today that layout deliberately falls back to Firefox’s native chrome.
+* [ ] **Shortcut editor:** Put **Edit** beside **Shortcuts**. Add, remove, and reorder links beyond the six defaults. Preserve existing links on upgrade and update open dashboards when you save.
+* [ ] **Agenda:** Replace “No calendar linked” with either an **Open Calendar** link or a hidden panel until we support sync. Scope read-only, opt-in Google Calendar separately so the dashboard can still run locally without a calendar connection.
+
+## Before inviting testers
+
+* [x] **Package the frame separately:** `scripts/package-frame.sh` builds `dist/titan-lcars-frame.zip` with `chrome/`, its assets, `install-frame.sh` (backups, installer, rollback in the README/INSTALL), and no `user.js`. Still to document how to set Titan as the startup homepage without changing the new-tab setting.
+* [ ] **Test a signed upgrade:** Use a clean, normal Firefox test profile. Check first-run prompts, restart, upgrade with the same add-on IDs, wallpaper and shortcut preservation, and disable/uninstall. Keep automated tests headless and off the personal profile. Manually check the address bar, window controls, fullscreen, and both tab layouts on macOS.
+
+## Before a public listing
+
+* [ ] **Review permissions, defaults, and artwork:** Decide whether the Downloads and Add-ons counters merit their permissions. Swap out work-specific default links, verify redistribution rights for artwork and branding, and document which Firefox versions and platforms we tested.

@@ -1,0 +1,559 @@
+/* Titan.DS / Firefox 162 Nova, horizontal or vertical tabs, macOS. No global dialog styles. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  @font-face { font-family: Antonio; font-weight: 400; src: url('fonts/Antonio-Regular.ttf'); }
+  @font-face { font-family: Antonio; font-weight: 700; src: url('fonts/Antonio-Bold.ttf'); }
+
+  /* Native layout remains in charge in fullscreen, popups and customization. */
+  :root#main-window:not([inFullscreen], [inDOMFullscreen], [macOSNativeFullscreen], [customizing], [chromehidden~="toolbar"], [chromehidden~="location"]):has(#tabbrowser-tabs[orient]) {
+    --peach: #FF977B;
+    --steel: #52596E;
+    --core: #70778F;
+    --blue: #2A7193;
+    --star: #F3F4F7;
+    --ink: #171B24;
+    --label: 700 13px/22px Antonio, sans-serif;
+    --tab-min-height: 28px !important;
+    --tab-block-margin: 0px !important;
+    --chrome-content-separator-color: transparent !important;
+    --toolbar-bgcolor: transparent !important;
+    --toolbox-background-color: transparent !important;
+    --toolbox-background-color-inactive: transparent !important;
+    /* Match the dashboard's edge, not a transparent window onto the desktop. */
+    --titan-glass: #101725;
+    background: var(--titan-glass) !important;
+
+    /* P0: real Firefox controls. Keep tabs, nav and bookmarks in normal flow. */
+    & #navigator-toolbox, & #TabsToolbar, & #nav-bar, & #PersonalToolbar {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      font-family: Antonio, sans-serif !important;
+      color: var(--star) !important;
+    }
+
+    /* Navigation. Collapse only flexible spaces, not actual toolbar buttons. */
+    & #nav-bar {
+      min-height: 32px !important;
+      padding: 0 !important;
+      --urlbar-min-height: 32px !important;
+      --urlbar-container-height: 32px !important;
+      --urlbar-container-padding: 0px !important;
+      -moz-window-dragging: no-drag;
+    }
+    & #nav-bar-customization-target { gap: 4px; align-items: center; }
+    & #nav-bar-customization-target > toolbarspring { display: none !important; }
+    & :is(#back-button, #forward-button, #stop-reload-button, #unified-extensions-button, #PanelUI-menu-button) {
+      align-self: center;
+      width: 40px !important;
+      height: 28px !important;
+      min-height: 28px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: var(--core) !important;
+      color: black !important;
+      fill: black !important;
+      border-radius: 0 !important;
+    }
+    & #back-button { border-radius: 14px 0 0 14px !important; }
+    & #stop-reload-button { border-radius: 0 14px 14px 0 !important; }
+    & :is(#stop-button, #reload-button) { color: black !important; fill: black !important; width: 40px !important; padding: 0 !important; }
+    & #unified-extensions-button { border-radius: 14px !important; }
+    & #PanelUI-button { align-items: center; margin-inline-start: 6px !important; }
+    /* Keep the icon's native badge but paint hover on the whole pill. */
+    & :is(#back-button, #forward-button, #reload-button, #stop-button, #unified-extensions-button, #PanelUI-menu-button, #tabs-newtab-button, #new-tab-button) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+      background-color: transparent !important;
+    }
+    & :is(#back-button, #forward-button, #stop-reload-button, #unified-extensions-button, #PanelUI-menu-button, #tabs-newtab-button, #new-tab-button):not([disabled]):is(:hover, [open]) {
+      background-color: var(--star) !important;
+    }
+    & #PanelUI-menu-button { border-radius: 14px !important; background: var(--peach) !important; }
+
+    /* Nova uses classes inside moz-urlbar. A real flex item precedes the trust
+       icon, extension identity and input; never put a layer on top of them. */
+    & #urlbar-container { flex: 1 1 auto !important; margin: 0 6px !important; padding: 0 !important; min-width: 140px !important; }
+    & #urlbar:not([open]) .urlbar-background {
+      background: linear-gradient(115deg, #ffffff12, #c7e4ff06), #182233d9 !important;
+      backdrop-filter: blur(18px) saturate(130%);
+      border: 0 !important;
+      border-radius: 16px 0 0 16px !important;
+      box-shadow: inset 0 -3px var(--core), inset 0 1px #ffffff26 !important;
+      outline: none !important;
+    }
+    & #urlbar:not([open]):is([focused], :focus-within) .urlbar-background {
+      box-shadow: inset 0 -3px var(--peach) !important;
+      outline: 2px solid var(--peach) !important;
+      outline-offset: 2px;
+    }
+    & #urlbar:not([open]) .urlbar-input-container { padding-inline-start: 0 !important; align-items: center; }
+    & #urlbar:not([open]) .urlbar-input-container::before {
+      content: 'URL' / '';
+      box-sizing: border-box;
+      flex: 0 0 64px;
+      height: 32px;
+      margin-right: 6px;
+      padding-right: 14px;
+      background: var(--peach);
+      border-radius: 16px 0 0 16px;
+      font: var(--label);
+      line-height: 32px;
+      letter-spacing: .06em;
+      text-align: right;
+      color: black;
+      pointer-events: none;
+    }
+    & #urlbar-input { font: 400 17px Antonio, sans-serif !important; letter-spacing: .02em; color: #D2D5DF !important; }
+    & #urlbar-input::placeholder { color: #8A90A6 !important; opacity: 1 !important; }
+    /* App menu only. No panelview-wide rules or forced clipping of shortcuts. */
+    & #appMenu-popup {
+      --panel-background: #2F3749 !important;
+      --panel-color: #D2D5DF !important;
+      --panel-border-color: var(--steel) !important;
+      --panel-border-radius: 8px !important;
+      --panel-padding: 8px !important;
+    }
+    & #appMenu-popup .subviewbutton {
+      font: 400 17px Antonio, sans-serif !important;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      min-height: 30px !important;
+      border-radius: 4px !important;
+    }
+    & #appMenu-popup .subviewbutton:not([disabled]):is(:hover, :focus-visible) { background: var(--peach) !important; color: black !important; }
+    & #navigator-toolbox :is(toolbarbutton, .tabbrowser-tab):focus-visible { outline: 2px solid var(--peach) !important; outline-offset: 1px; }
+    & .tabbrowser-tab:focus-visible .tab-background { box-shadow: inset 0 0 0 2px var(--fg) !important; }
+
+    /* Horizontal tab row. */
+    &:has(#tabbrowser-tabs[orient="horizontal"]) {
+      & #navigator-toolbox {
+        position: relative !important;
+        padding: 32px 0 10px !important;
+        -moz-window-dragging: drag;
+      }
+      & #TabsToolbar {
+        min-height: 28px !important;
+        padding: 0 24px 0 0 !important;
+        margin: 0 !important;
+      }
+      /* Leave the native macOS titlebar button box intact. */
+      & #TabsToolbar .titlebar-buttonbox-container {
+        position: absolute !important;
+        top: 6px !important;
+        left: 0 !important;
+        height: 28px !important;
+        -moz-window-dragging: no-drag;
+      }
+      & #TabsToolbar > .titlebar-spacer[type="pre-tabs"] {
+        width: 96px !important;
+        flex: 0 0 96px !important;
+        margin: 0 !important;
+      }
+      & #TabsToolbar-customization-target, & #tabbrowser-tabs, & #tabbrowser-arrowscrollbox {
+        min-height: 28px !important;
+        padding-block: 0 !important;
+        margin-block: 0 !important;
+      }
+      & #TabsToolbar-customization-target { height: 28px !important; }
+      & #tabbrowser-tabs { padding-inline-start: 0 !important; border: none !important; }
+      & .tabbrowser-tab {
+        --pill: var(--steel);
+        --fg: var(--star);
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 4px 0 0 !important;
+        color: var(--fg) !important;
+      }
+      & .tabbrowser-tab[fadein]:not([pinned]) { max-width: 156px !important; }
+      /* Firefox collapses a tab group by forcing max-width: 0 on its tabs.
+         This user sheet's !important max-width above outranks Firefox's own
+         !important rule (user origin beats author origin), so restate it. */
+      & tab-group[collapsed] > .tabbrowser-tab[fadein]:not([pinned], [visuallyselected], [multiselected]) {
+        max-width: 0 !important;
+        padding: 0 !important;
+      }
+      & .tabbrowser-tab:hover { --pill: var(--core); --fg: black; }
+      & .tabbrowser-tab:is([selected], [visuallyselected]) { --pill: var(--peach); --fg: black; }
+      & .tab-background {
+        background: var(--pill) !important;
+        min-height: 28px !important;
+        margin: 0 !important;
+        border: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+      & .tabbrowser-tab:is(:first-child, [first-visible-tab]) .tab-background { border-radius: 14px 0 0 14px !important; }
+      & .tab-content { padding-inline: 10px 6px !important; height: 28px !important; color: var(--fg) !important; }
+      & .tab-label-container { opacity: 1 !important; align-items: flex-end !important; justify-content: center !important; min-width: 0 !important; }
+      & .tab-label-container > .tab-label { max-width: 100%; width: fit-content !important; margin-inline: auto 0 !important; align-self: flex-end !important; }
+      & .tabbrowser-tab:not([pinned]) .tab-icon-stack { min-width: 10px; margin-inline-end: 6px; }
+      & .tab-label { font: var(--label) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--fg) !important; text-align: right; }
+      & .tab-close-button { width: 22px !important; height: 22px !important; padding: 4px !important; fill: var(--fg) !important; }
+      & .tabbrowser-tab:not([image], [busy], [pinned]) .tab-icon-stack:not(:has(.tab-icon-overlay:not([hidden])[soundplaying]))::before {
+        content: ''; grid-area: 1 / 1; align-self: center; justify-self: center;
+        width: 10px; height: 10px; border-radius: 2px; background: var(--fg); opacity: .55;
+      }
+      & .tab-icon-image { width: 10px !important; height: 10px !important; opacity: .55 !important; }
+      /* Firefox switches between these two plus buttons on tab overflow. */
+      & :is(#tabs-newtab-button, #new-tab-button) {
+        width: 36px !important;
+        height: 28px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 14px 14px 0 !important;
+        background: var(--core) !important;
+        color: black !important;
+        fill: black !important;
+      }
+
+      & #nav-bar { margin: 10px 24px 0 96px !important; }
+      & #PersonalToolbar { margin-inline: 96px 24px !important; }
+      & #PersonalToolbar:not([collapsed]) { margin-top: 6px !important; }
+
+      @media (max-width: 800px) {
+        & #urlbar:not([open]) .urlbar-input-container::before { content: none; }
+        & #nav-bar { margin-inline: 80px 8px !important; }
+        & #nav-bar-customization-target { gap: 2px; }
+      }
+
+      /* P1: the toolbox already occupies 112px. Bookmarks add their own height.
+         Paint behind the two siblings, never behind unrelated chrome documents. */
+      & > body {
+        --rail-art: none;
+        --top-a: 130px;
+        --top-b: 170px;
+        --bottom-a: 220px;
+        --bottom-b: 190px;
+        /* Extend the elbow fill to the outer edges. Let macOS clip its own
+           corners instead of drawing a second radius inside the window. */
+        background: linear-gradient(var(--steel) 0 0) left top / 48px 48px no-repeat,
+                    linear-gradient(var(--steel) 0 0) left bottom / 48px 48px no-repeat,
+                    url('elbow-top.svg') left top / 240px 150px no-repeat,
+                    url('elbow-bottom.svg') left bottom / 240px 150px no-repeat,
+                    var(--rail-art) 0 155px / 72px calc(100% - 305px) no-repeat,
+                    radial-gradient(ellipse 65% 160px at 21% 0, #7ca9db35, transparent),
+                    radial-gradient(ellipse 50% 150px at 98% 0, #ec9ba323, transparent),
+                    radial-gradient(ellipse 65% 90px at 60% 100%, #6374bb27, transparent),
+                    var(--titan-glass) !important;
+      }
+      & #browser { position: relative; margin: 0 24px 40px 96px !important; background: var(--titan-glass) !important; border: 0 !important; }
+      & #tabbrowser-tabpanels .browserContainer { border-top: 0 !important; }
+      & #tabbrowser-tabbox, & #tabbrowser-tabpanels { border: 0 !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+      & > body::before, & > body::after, & #navigator-toolbox::before, & #navigator-toolbox::after, & #browser::before, & #browser::after {
+        position: absolute;
+        box-sizing: border-box;
+        height: 22px;
+        padding-right: 12px;
+        font: var(--label);
+        letter-spacing: .06em;
+        white-space: nowrap;
+        text-align: right;
+        color: black;
+        pointer-events: none;
+      }
+      & > body::before, & > body::after { right: 24px; border-radius: 0 11px 11px 0; }
+      & > body::before { content: 'R2 FRAME' / ''; top: 0; left: calc(264px + var(--top-a) + var(--top-b)); background: var(--core); }
+      & #navigator-toolbox::before { content: 'FIREFOX' / ''; top: 0; left: 248px; width: var(--top-a); background: var(--peach); }
+      & #navigator-toolbox::after { content: 'TITAN.DS · R2' / ''; top: 0; left: calc(256px + var(--top-a)); width: var(--top-b); background: var(--blue); color: var(--star); }
+      & > body::after { content: 'PROFILE · TITAN' / ''; bottom: 0; left: calc(264px + var(--bottom-a) + var(--bottom-b)); background: var(--peach); }
+      & #browser::before { content: 'BROWSER · READY' / ''; bottom: -40px; left: 152px; width: var(--bottom-a); background: var(--blue); color: var(--star); }
+      & #browser::after { content: 'USERCHROME · ACTIVE' / ''; bottom: -40px; left: calc(160px + var(--bottom-a)); width: var(--bottom-b); background: var(--core); }
+      @media (max-width: 839px) {
+        & > body { --top-a: 84px; --top-b: 118px; --bottom-a: 114px; --bottom-b: 146px; }
+      }
+      @media (max-width: 659px) {
+        & > body::after, & > body::before { content: none; }
+      }
+      @media (max-width: 535px) {
+        & #navigator-toolbox::after, & #browser::after { content: none; }
+      }
+      /* P2: fixed-size lettering, elastic decorative panels. Preserve native sidebar. */
+      @media (min-height: 485px) {
+        & > body { --rail-art: url('rail.svg'); }
+      }
+      & #sidebar-container { background-color: var(--ink) !important; color: var(--star) !important; }
+    }
+
+    /* Vertical tabs: the native launcher and tab strip replace the tab row.
+       The frame is unchanged; only the toolbox height and the tab pills are. */
+    &:has(#tabbrowser-tabs[orient="vertical"]):not(:has(#sidebar-container[sidebar-positionend])) {
+      & #navigator-toolbox {
+        position: relative !important;
+        padding: 32px 0 12px !important;
+        -moz-window-dragging: drag;
+      }
+      & #nav-bar {
+        position: relative !important;
+        margin: 0 24px 0 96px !important;
+      }
+      /* The tab row is gone, so the macOS window buttons live in the nav bar.
+         Lift them to the same spot as horizontal (window x 0, y 6, 28px box)
+         so they sit on the elbow above the nav row, not beside it. */
+      & #nav-bar .titlebar-buttonbox-container {
+        position: absolute !important;
+        top: -26px !important;
+        left: -96px !important;
+        height: 28px !important;
+        -moz-window-dragging: no-drag;
+      }
+      & #PersonalToolbar { margin-inline: 96px 24px !important; }
+      & #PersonalToolbar:not([collapsed]) { margin-top: 6px !important; }
+
+      & #browser { position: relative; margin: 0 24px 40px 96px !important; background: var(--titan-glass) !important; border: 0 !important; }
+      & #tabbrowser-tabpanels .browserContainer { border-top: 0 !important; }
+      & #tabbrowser-tabbox, & #tabbrowser-tabpanels { border: 0 !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+
+      /* Outer frame: same elbows, rail and labels as the horizontal layout. */
+      & > body {
+        --rail-art: none;
+        --top-a: 130px;
+        --top-b: 170px;
+        --bottom-a: 220px;
+        --bottom-b: 190px;
+        --frame-art: linear-gradient(var(--steel) 0 0) left top / 48px 48px no-repeat,
+                     linear-gradient(var(--steel) 0 0) left bottom / 48px 48px no-repeat,
+                     url('elbow-top.svg') left top / 240px 150px no-repeat,
+                     url('elbow-bottom.svg') left bottom / 240px 150px no-repeat;
+        background: var(--frame-art),
+                    var(--rail-art) 0 155px / 72px calc(100% - 305px) no-repeat,
+                    radial-gradient(ellipse 65% 160px at 21% 0, #7ca9db35, transparent),
+                    radial-gradient(ellipse 50% 150px at 98% 0, #ec9ba323, transparent),
+                    radial-gradient(ellipse 65% 90px at 60% 100%, #6374bb27, transparent),
+                    var(--titan-glass) !important;
+      }
+      & > body::before, & > body::after, & #navigator-toolbox::before, & #navigator-toolbox::after, & #browser::before, & #browser::after {
+        position: absolute;
+        box-sizing: border-box;
+        height: 22px;
+        padding-right: 12px;
+        font: var(--label);
+        letter-spacing: .06em;
+        white-space: nowrap;
+        text-align: right;
+        color: black;
+        pointer-events: none;
+      }
+      & > body::before, & > body::after { right: 24px; border-radius: 0 11px 11px 0; }
+      & > body::before { content: 'R2 FRAME' / ''; top: 0; left: calc(264px + var(--top-a) + var(--top-b)); background: var(--core); }
+      & #navigator-toolbox::before { content: 'FIREFOX' / ''; top: 0; left: 248px; width: var(--top-a); background: var(--peach); }
+      & #navigator-toolbox::after { content: 'TITAN.DS · R2' / ''; top: 0; left: calc(256px + var(--top-a)); width: var(--top-b); background: var(--blue); color: var(--star); }
+      & > body::after { content: 'PROFILE · TITAN' / ''; bottom: 0; left: calc(264px + var(--bottom-a) + var(--bottom-b)); background: var(--peach); }
+      & #browser::before { content: 'BROWSER · READY' / ''; bottom: -40px; left: 152px; width: var(--bottom-a); background: var(--blue); color: var(--star); }
+      & #browser::after { content: 'USERCHROME · ACTIVE' / ''; bottom: -40px; left: calc(160px + var(--bottom-a)); width: var(--bottom-b); background: var(--core); }
+
+      /* Fixed-size lettering, elastic decorative panels. */
+      @media (min-height: 485px) {
+        & > body { --rail-art: url('rail.svg'); }
+      }
+      /* Slim rail: the outer column shrinks to 32px, the elbow bar to 20px,
+         no rail. Automatic below 860px; at any width when the user sets the
+         boolean pref titan.verticalSlimRail (about:config), for the extra
+         64px of page width. Takes effect live, no restart. */
+      @media (max-width: 860px), -moz-pref("titan.verticalSlimRail") {
+        & > body {
+          --rail-art: none;
+          /* Curved 20px elbows, square outer corners for macOS to clip. */
+          --frame-art: linear-gradient(var(--steel) 0 0) left top / 20px 40px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left top / 40px 22px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left bottom / 20px 40px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left bottom / 40px 22px no-repeat,
+                       url('elbow-top-narrow.svg') left top / 240px 120px no-repeat,
+                       url('elbow-bottom-narrow.svg') left bottom / 240px 120px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left 0 top 119px / 20px calc(100% - 238px) no-repeat;
+        }
+        & #nav-bar { margin-inline: 80px 8px !important; }
+        /* Centre the window buttons on the 22px top band (dot centres at
+           y=11) instead of straddling its lower edge at y=20. */
+        & #nav-bar .titlebar-buttonbox-container { top: -35px !important; left: -80px !important; }
+        & #PersonalToolbar { margin-inline: 80px 8px !important; }
+        & #browser { margin-left: 32px !important; }
+      }
+      /* Same threshold as horizontal: the decorative URL label gives its
+         width back to the address field. */
+      @media (max-width: 800px) {
+        & #urlbar:not([open]) .urlbar-input-container::before { content: none; }
+        & #nav-bar-customization-target { gap: 2px; }
+      }
+      @media (max-width: 839px) {
+        & > body { --top-a: 84px; --top-b: 118px; --bottom-a: 114px; --bottom-b: 146px; }
+      }
+      @media (max-width: 659px) {
+        & > body::after, & > body::before { content: none; }
+      }
+      @media (max-width: 535px) {
+        & #navigator-toolbox::after, & #browser::after { content: none; }
+      }
+
+      /* Launcher: ink, with an LCARS edge bar on the page side. The bar is
+         painted on the element itself so it follows any launcher width. */
+      & #sidebar-container {
+        background-color: var(--ink) !important;
+        color: var(--star) !important;
+        background-image:
+          linear-gradient(var(--peach) 0 0),
+          linear-gradient(var(--core) 0 0),
+          linear-gradient(var(--blue) 0 0),
+          linear-gradient(var(--steel) 0 0);
+        background-size: 6px 56px, 6px calc(100% - 186px), 6px 90px, 6px 28px;
+        background-position: right 0 top 0, right 0 top 60px, right 0 bottom 32px, right 0 bottom 0;
+        background-repeat: no-repeat;
+      }
+      & sidebar-main {
+        background-color: transparent !important;
+        --sidebar-background-color: var(--ink) !important;
+        --sidebar-text-color: var(--star) !important;
+        --toolbarbutton-icon-fill: var(--star) !important;
+        --button-icon-fill: var(--star) !important;
+        --button-background-color-hover: var(--core) !important;
+        --button-background-color-active: var(--peach) !important;
+      }
+      /* Sidebar toggle: a ghost button that turns into a peach pill while the
+         launcher is expanded, instead of the theme's blue circle. */
+      & #sidebar-button > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) { background-color: transparent !important; }
+      & #sidebar-button {
+        align-self: center;
+        width: 40px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 14px !important;
+      }
+      & #sidebar-button:not([disabled]):hover { background-color: var(--steel) !important; }
+      & #sidebar-button[checked] {
+        background-color: var(--peach) !important;
+        --toolbarbutton-icon-fill: black !important;
+        fill: black !important;
+        color: black !important;
+      }
+      & #sidebar-button[checked]:not([disabled]):hover { background-color: var(--star) !important; }
+
+      /* Expand-on-hover overlays the page: keep Firefox's z-index, opaque ink. */
+      &[sidebar-expand-on-hover] #sidebar-container { background-color: var(--ink) !important; }
+
+      /* Tabs: 28px pills, 2px apart, in the horizontal palette. */
+      & #tabbrowser-tabs[orient="vertical"] {
+        --tab-min-height: 28px !important;
+        --tab-margin-block: 0px !important;
+        --tab-margin-block-vertical: 0px !important;
+        --tab-icon-margin-inline-end: 6px !important;
+        row-gap: 2px !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab {
+        --pill: var(--steel);
+        --fg: var(--star);
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: 28px !important;
+        padding-block: 0 !important;
+        color: var(--fg) !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:hover { --pill: var(--core); --fg: black; }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:is([selected], [visuallyselected]) { --pill: var(--peach); --fg: black; }
+      & #tabbrowser-tabs[orient="vertical"] .tab-background {
+        background: var(--pill) !important;
+        min-height: 28px !important;
+        margin: 0 !important;
+        border: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+      /* Keep the launcher's edge bar visible beside expanded pills. */
+      & #tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab:not([pinned]) .tab-background { margin-inline: 0 6px !important; }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]):is(:first-child, [first-visible-tab]) .tab-background { border-radius: 14px 0 0 14px !important; }
+      & #tabbrowser-tabs[orient="vertical"] .tab-content {
+        height: 28px !important;
+        padding-inline: 10px 6px !important;
+        color: var(--fg) !important;
+        gap: 6px !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab:not([pinned]) .tab-content { padding-inline-end: 12px !important; }
+      & #tabbrowser-tabs[orient="vertical"] .tab-label-container { opacity: 1 !important; align-items: center !important; justify-content: flex-end !important; min-width: 0 !important; }
+      & #tabbrowser-tabs[orient="vertical"] .tab-label-container > .tab-label { max-width: 100%; width: fit-content !important; margin-inline: auto 0 !important; align-self: center !important; }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]) .tab-icon-stack { min-width: 10px; margin-inline-end: 6px; }
+      & #tabbrowser-tabs[orient="vertical"] .tab-label {
+        font: var(--label) !important;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: var(--fg) !important;
+        text-align: right;
+      }
+      & #tabbrowser-tabs[orient="vertical"] .tab-close-button { width: 22px !important; height: 22px !important; padding: 4px !important; fill: var(--fg) !important; }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([image], [busy], [pinned]) .tab-icon-stack:not(:has(.tab-icon-overlay:not([hidden])[soundplaying]))::before {
+        content: ''; grid-area: 1 / 1; align-self: center; justify-self: center;
+        width: 10px; height: 10px; border-radius: 2px; background: var(--fg); opacity: .55;
+      }
+      & #tabbrowser-tabs[orient="vertical"] .tab-icon-image { width: 10px !important; height: 10px !important; opacity: .55 !important; }
+
+      /* Collapsed launcher: icon chips only, labels stay in native tooltips. */
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-label-container { display: none !important; }
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-close-button { display: none !important; }
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-content { padding-inline: 0 !important; justify-content: center !important; }
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-icon-stack { margin-inline-end: 0 !important; }
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-background { margin-inline: 9px !important; }
+
+      /* Pinned tabs: square steel chips. Firefox keeps the grid: five across
+         when expanded, one column when collapsed. */
+      & #tabbrowser-tabs[orient="vertical"] #pinned-tabs-container[orient="vertical"] .tabbrowser-tab[pinned] {
+        --pill: var(--steel);
+        --fg: var(--star);
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: 28px !important;
+        padding-block: 0 !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"] #pinned-tabs-container[orient="vertical"] .tabbrowser-tab[pinned]:hover { --pill: var(--core); --fg: black; }
+      & #tabbrowser-tabs[orient="vertical"] #pinned-tabs-container[orient="vertical"] .tab-background { border-radius: 0 !important; margin-block: 0 !important; }
+      /* Keep the LCARS edge bar visible beside the pinned grid, as regular
+         pills do: the grid's own 4px end padding plus 2px here lands the
+         chip edge where regular pill edges land. */
+      & #tabbrowser-tabs[orient="vertical"][expanded] #pinned-tabs-container[orient="vertical"] .tab-background { margin-inline-end: 2px !important; }
+      & #tabbrowser-tabs[orient="vertical"] #pinned-tabs-container[orient="vertical"] .tab-close-button { display: none !important; }
+
+      /* New tab: a core pill with a rounded page-side cap. */
+      & #tabbrowser-tabs[orient="vertical"] :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
+        width: calc(100% - 6px) !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        margin: 2px 0 0 !important;
+        padding: 0 12px !important;
+        border-radius: 0 14px 14px 0 !important;
+        background: var(--core) !important;
+        color: black !important;
+        fill: black !important;
+        font: var(--label) !important;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+      }
+      /* Collapsed: a chip the same width as the tab chips, page-side cap. */
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
+        width: 28px !important;
+        min-width: 28px !important;
+        margin-inline: 9px !important;
+        padding: 0 !important;
+        justify-content: center !important;
+        border-radius: 0 14px 14px 0 !important;
+      }
+      /* Recolour Firefox's white divider; the splitter keeps its 4px grab area. */
+      & #vertical-pinned-tabs-splitter { background: transparent linear-gradient(var(--steel) 0 0) center / 100% 2px no-repeat !important; }
+      & #vertical-pinned-tabs-splitter:hover { background-image: linear-gradient(var(--peach) 0 0) !important; }
+
+      /* Tab group labels keep the user's group colour; only the type changes. */
+      & #tabbrowser-tabs[orient="vertical"][expanded] .tab-group-label {
+        font: var(--label) !important;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+      }
+
+      /* Drop indicators keep Firefox's behaviour, only the colour changes. */
+      & #tabbrowser-tabs[orient="vertical"] > .tab-drop-indicator,
+      & #tabbrowser-tabs[orient="vertical"] > .tab-drop-indicator::before { background-color: var(--peach) !important; }
+      & #pinned-drop-indicator { color: var(--peach) !important; }
+
+      /* Sidebar panel: ink with a steel header; splitters keep their hit width. */
+      & #sidebar-box { background: var(--ink) !important; color: var(--star) !important; }
+      & #sidebar-header, & #sidebar-panel-header { background: var(--steel) !important; color: var(--star) !important; }
+      & #sidebar { background: var(--ink) !important; color: var(--star) !important; }
+    }
+  }
+}

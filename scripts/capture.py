@@ -1,0 +1,458 @@
+"""Headless Firefox visual checks. No desktop APIs or existing profiles."""
+import io
+import os
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+from PIL import Image
+from selenium import webdriver
+from selenium.webdriver.firefox.service import Service
+from selenium.webdriver.support.ui import WebDriverWait
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'docs/comparison'
+DRIVER = os.getenv('GECKODRIVER') or shutil.which('geckodriver')
+if not DRIVER:
+    raise SystemExit('Set GECKODRIVER or add geckodriver to PATH')
+
+
+def start(frame, folder):
+    options = webdriver.FirefoxOptions()
+    options.binary_location = os.getenv('FIREFOX', '/Applications/Firefox.app/Contents/MacOS/firefox')
+    options.add_argument('-headless')
+    options.add_argument('-no-remote')
+    if frame:
+        shutil.copytree(ROOT / 'profile/chrome', Path(folder) / 'chrome')
+    options.profile = folder
+    options.set_preference('toolkit.legacyUserProfileCustomizations.stylesheets', frame)
+    options.set_preference('browser.toolbars.bookmarks.visibility', 'never')
+    options.set_preference('browser.newtabpage.enabled', True)
+    options.set_preference('layout.css.devPixelsPerPx', '1.0')
+    options.set_preference('browser.shell.checkDefaultBrowser', False)
+    options.set_preference('browser.startup.page', 0)
+    options.set_preference('ui.prefersReducedMotion', 1)
+    options.set_preference('ui.systemUsesDarkTheme', int(frame))
+    return webdriver.Firefox(options=options, service=Service(DRIVER, service_args=['--allow-system-access']))
+
+
+def chrome(d, script, *args):
+    with d.context('chrome'):
+        return d.execute_script(script, *args)
+
+
+def settle(d):
+    d.execute_async_script('''const done=arguments[0]; document.fonts.ready.then(()=>
+        requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))''')
+
+
+def geometry(d):
+    return chrome(d, '''return Object.fromEntries(['#navigator-toolbox','#TabsToolbar','.titlebar-buttonbox-container',
+      '.tabbrowser-tab','.tab-background','.tab-close-button','#tabs-newtab-button','#new-tab-button','#nav-bar',
+      '#urlbar-container','#urlbar','.urlbar-input-container','#urlbar-input','#PersonalToolbar','#browser',
+      '#tabbrowser-tabbox','#tabbrowser-tabpanels'].map(s=>{let e=document.querySelector(s);
+      if(!e)return [s,null];let {x,y,width,height}=e.getBoundingClientRect();return [s,[x,y,width,height].map(Math.round)]}))''')
+
+
+def pair(name, image):
+    ref = Image.open(OUT / f'reference-{name}.png').convert('RGB')
+    image = image.convert('RGB')
+    image.save(OUT / f'{name}-glass.png')
+    comparison = Image.new('RGB', (image.width * 2 + 12, image.height), '#2F3749')
+    comparison.paste(ref.resize(image.size, Image.Resampling.LANCZOS))
+    comparison.paste(image, (image.width + 12, 0))
+    comparison.save(OUT / f'{name}-glass-comparison.png')
+    print(name, image.size)
+
+
+def check_wallpaper(d, wait):
+    from selenium.webdriver.common.keys import Keys
+
+    def element(name):
+        return d.find_element('id', name)
+
+    def preview():
+        return d.execute_script('''const image=document.querySelector('#wallpaper');
+            return [image.naturalWidth, getComputedStyle(image).opacity,
+              getComputedStyle(image).filter, document.body.classList.contains('custom-wallpaper')];''')
+
+    def status(message):
+        wait.until(lambda _: element('wallpaper-status').text == message)
+
+    def snapshot(name):
+        with d.context('chrome'):
+            settle(d)
+            d.get_screenshot_as_file(str(OUT / name))
+
+    assert preview() == [1600, '0.7', 'blur(6px)', False], preview()
+    first = d.current_window_handle
+    before = set(d.window_handles)
+    chrome(d, 'window.BrowserCommands.openTab()')
+    wait.until(lambda w: set(w.window_handles) - before)
+    d.switch_to.window(next(iter(set(d.window_handles) - before)))
+    wait.until(lambda w: w.execute_script("return document.getElementById('choose')?.disabled===false"))
+    element('appearance').click()
+    snapshot('wallpaper-settings.png')
+    with TemporaryDirectory() as folder:
+        sample = Path(folder) / 'sample.png'
+        sample.write_bytes(b'not a PNG')
+        element('photo').send_keys(str(sample))
+        status('Could not read this image. Try another file.')
+        assert not preview()[3]
+        Image.new('RGB', (3600, 900), '#ffc169').save(sample)
+        element('photo').send_keys(str(sample))
+        status('Wallpaper saved')
+        wait.until(lambda _: preview() == [3200, '0.7', 'blur(6px)', True])
+    element('opacity').send_keys(Keys.HOME)
+    status('Saved')
+    assert preview()[1] == '0'
+    element('opacity').send_keys(Keys.END)
+    element('blur').send_keys(Keys.HOME)
+    wait.until(lambda _: preview()[1:3] == ['1', 'blur(0px)'])
+    d.refresh()
+    wait.until(lambda w: w.execute_script("return document.querySelector('#wallpaper')?.naturalWidth===3200"))
+    assert preview() == [3200, '1', 'blur(0px)', True], preview()
+    d.close()
+    d.switch_to.window(first)
+    wait.until(lambda _: preview() == [3200, '1', 'blur(0px)', True])
+    element('appearance').click()
+    element('restore').click()
+    status('Titan restored')
+    wait.until(lambda _: preview() == [1600, '0.7', 'blur(6px)', False])
+    element('wallpaper-panel').find_element('css selector', 'header button').send_keys(Keys.ESCAPE)
+    wait.until(lambda _: not element('wallpaper-panel').is_displayed())
+    assert len(d.find_elements('css selector', '#shortcuts-grid a')) == 6
+    print('wallpaper: invalid input, resize, opacity, blur, reload, cross-tab, reset and Escape passed')
+
+
+def check_vertical(d, wait):
+    """Vertical tabs in the same session: no restart, same window."""
+    from selenium.webdriver.common.action_chains import ActionChains
+
+    def v(script, *args):
+        return chrome(d, script, *args)
+
+    def settle_chrome():
+        with d.context('chrome'):
+            settle(d)
+
+    def rect(selector):
+        return v("const e=document.querySelector(arguments[0]); if(!e) return null;"
+                 "const r=e.getBoundingClientRect(); return [r.x,r.y,r.width,r.height].map(Math.round)", selector)
+
+    def set_vertical(value):
+        v("Services.prefs.setBoolPref('sidebar.verticalTabs', arguments[0])", value)
+        want = 'vertical' if value else 'horizontal'
+        wait.until(lambda _: v("return document.getElementById('tabbrowser-tabs')?.getAttribute('orient')") == want)
+        settle_chrome()
+
+    def set_visibility(value):
+        v("Services.prefs.setStringPref('sidebar.visibility', arguments[0])", value)
+        wait.until(lambda _: v("return Services.prefs.getStringPref('sidebar.visibility')") == value)
+        settle_chrome()
+
+    def expanded():
+        return v("return document.getElementById('tabbrowser-tabs').hasAttribute('expanded')")
+
+    def toggle_launcher():
+        before = expanded()
+        v("return window.SidebarController.handleToolbarButtonClick()")
+        wait.until(lambda w: expanded() != before)
+        settle_chrome()
+        return expanded()
+
+    def screenshot(name):
+        with d.context('chrome'):
+            settle(d)
+            d.get_screenshot_as_file(str(OUT / name))
+        return Image.open(OUT / name).convert('RGB')
+
+    def launcher_right():
+        r = rect('#sidebar-container')
+        return r[0] + r[2]
+
+    d.set_window_size(1040, 820)
+    settle_chrome()
+    defaults = v("const t=document.querySelector('.tabbrowser-tab'); const c=getComputedStyle(t);"
+                 "return [c.transform,c.transition,c.transitionProperty,c.transitionDuration]")
+
+    set_vertical(True)
+    set_visibility('always-show')
+    if not expanded():
+        toggle_launcher()
+    wait.until(lambda _: v("return document.getElementById('sidebar-container').getBoundingClientRect().width") > 200)
+
+    frame = {s: rect(s) for s in ('#nav-bar', '#nav-bar .titlebar-buttonbox-container', '#sidebar-container',
+                                 '#tabbrowser-tabbox', '#browser')}
+    print('vertical frame', frame)
+    assert frame['#nav-bar'] == [96, 32, 920, 32], frame
+    assert frame['#browser'] == [96, 76, 920, 704], frame
+    assert frame['#sidebar-container'][:2] == [96, 76], frame
+    assert frame['#tabbrowser-tabbox'][0] == launcher_right(), frame
+    assert frame['#nav-bar .titlebar-buttonbox-container'][:2] == [0, 6], frame
+
+    image = screenshot('vertical-expanded-glass.png')
+    assert image.size == (1040, 820), image.size
+    for y in (12, 807):
+        assert image.getpixel((8, y))[:3] == (82, 89, 110), f'vertical elbow at {y}'
+    assert image.getpixel((30, 200))[:3] == (28, 60, 85), 'vertical rail not painted'
+    selected = v("const b=document.querySelector('#tabbrowser-arrowscrollbox .tabbrowser-tab[selected] .tab-background').getBoundingClientRect();"
+                 "return [b.x+b.width/2, b.y+b.height/2]")
+    assert image.getpixel((round(selected[0]), round(selected[1])))[:3] == (255, 151, 123), selected
+
+    # All three visibility modes, then expanded/collapsed through Firefox's own toggle.
+    for value in ('always-show', 'hide-sidebar', 'expand-on-hover'):
+        set_visibility(value)
+        if value == 'always-show':
+            assert v("return !document.getElementById('sidebar-container').hidden")
+        elif value == 'hide-sidebar':
+            assert v("return Services.prefs.getStringPref('sidebar.visibility')") == value
+        else:
+            wait.until(lambda _: v("return document.documentElement.hasAttribute('sidebar-expand-on-hover')"))
+            assert rect('#sidebar-container')[2] < 100, 'expand-on-hover should start collapsed'
+            assert v("return getComputedStyle(document.getElementById('sidebar-container')).backgroundColor") == 'rgb(23, 27, 36)'
+    set_visibility('always-show')
+    if not expanded():
+        toggle_launcher()
+    assert toggle_launcher() is False
+    wait.until(lambda w: rect('#sidebar-container')[2] < 100)
+    print('vertical collapsed', rect('#sidebar-container'))
+    screenshot('vertical-collapsed-glass.png')
+    assert toggle_launcher() is True
+
+    # Hover keeps the native tooltip and paints the core pill.
+    with d.context('chrome'):
+        idle = d.find_elements('css selector', '#tabbrowser-arrowscrollbox .tabbrowser-tab:not([selected])')
+        ActionChains(d).move_to_element(idle[0]).perform()
+        settle(d)
+    wait.until(lambda _: v("return getComputedStyle(document.querySelector('#tabbrowser-arrowscrollbox .tabbrowser-tab:not([selected]) .tab-background')).backgroundColor") == 'rgb(112, 119, 143)')
+    screenshot('vertical-hover-glass.png')
+
+    # Pinned tabs: 28px chips, five-across grid when expanded, one column collapsed.
+    v("window.BrowserCommands.openTab(); window.BrowserCommands.openTab();")
+    wait.until(lambda _: v("return gBrowser.tabs.length") >= 3)
+    wait.until(lambda _: v("return [...gBrowser.tabs].every(t=>t.hasAttribute('fadein'))"))
+    v("gBrowser.pinTab(gBrowser.tabs[1]); gBrowser.pinTab(gBrowser.tabs[2])")
+    wait.until(lambda _: v("return document.querySelectorAll('#pinned-tabs-container .tabbrowser-tab').length") == 2)
+    chips = v("return [...document.querySelectorAll('#pinned-tabs-container .tabbrowser-tab')].map(t=>{"
+              "const b=t.querySelector('.tab-background').getBoundingClientRect(); return [Math.round(b.width),Math.round(b.height),Math.round(b.right)]})")
+    assert all(height == 28 for width, height, right in chips), chips
+    # Pinned chips stop where regular pills stop, clear of the edge bar.
+    assert all(right <= launcher_right() - 6 for width, height, right in chips), (chips, launcher_right())
+    grid = v("const pc=document.getElementById('pinned-tabs-container');"
+             "const iw=pc.shadowRoot.querySelector('[part=items-wrapper]');"
+             "return getComputedStyle(iw).gridTemplateColumns.split(' ').length")
+    assert grid == 5, grid
+    assert toggle_launcher() is False
+    wait.until(lambda _: v("const pc=document.getElementById('pinned-tabs-container');"
+                              "const iw=pc.shadowRoot.querySelector('[part=items-wrapper]');"
+                              "return getComputedStyle(iw).gridTemplateColumns.split(' ').length") == 1)
+    assert toggle_launcher() is True
+
+    # Reorder through Firefox's own API; drag geometry must stay untouched.
+    v("const t=gBrowser.tabs[gBrowser.tabs.length-1]; t.dataset.titanTest='moved';"
+      "return gBrowser.moveTabTo(t, {tabIndex: 2})")
+    wait.until(lambda _: v("return gBrowser.tabs[2].dataset.titanTest") == 'moved')
+    assert v("return document.querySelector('#tabbrowser-arrowscrollbox .tabbrowser-tab').dataset.titanTest") == 'moved'
+    assert v("return document.querySelector('#tabbrowser-arrowscrollbox .tabbrowser-tab').dataset.titanTest") == 'moved'
+    styles = v("return [...document.querySelectorAll('#tabbrowser-arrowscrollbox .tabbrowser-tab')].map(t=>{"
+               "const c=getComputedStyle(t); return [c.transform,c.transition,c.transitionProperty,c.transitionDuration]})")
+    assert all(style == defaults for style in styles), (defaults, styles)
+
+    # History panel in both launcher states.
+    v("window.SidebarController.show('viewHistorySidebar')")
+    wait.until(lambda w: rect('#sidebar-box')[2] > 0)
+    assert rect('#sidebar-box')[0] >= launcher_right(), (rect('#sidebar-box'), launcher_right())
+    assert rect('#sidebar')[2] > 0
+    screenshot('vertical-history-glass.png')
+    assert toggle_launcher() is False
+    wait.until(lambda w: rect('#sidebar-box')[0] >= launcher_right())
+    assert toggle_launcher() is True
+    v("window.SidebarController.hide()")
+    wait.until(lambda _: not v("return window.SidebarController.isOpen"))
+
+    # Reflow at every width, then a short window that drops the rail.
+    for width in (560, 700, 860, 1040, 1280, 2560):
+        d.set_window_size(width, 820)
+        settle_chrome()
+        actual = v("return window.innerWidth")
+        if actual <= 860:
+            assert rect('#browser')[0] == 32 and rect('#nav-bar')[0] == 80, actual
+        else:
+            assert rect('#browser')[0] == 96 and rect('#nav-bar')[0] == 96, actual
+        # Slim centres the buttons on the 22px top band (box y=-3); wide matches horizontal (y=6).
+        assert rect('#nav-bar .titlebar-buttonbox-container')[:2] == ([0, -3] if actual <= 860 else [0, 6]), actual
+        assert rect('#browser')[2] == actual - rect('#browser')[0] - 24, actual
+        assert rect('#tabbrowser-tabbox')[2] > 0, actual
+        print('vertical width', width, 'inner', actual, 'page', rect('#tabbrowser-tabbox'))
+    d.set_window_size(1040, 484)
+    settle_chrome()
+    wait.until(lambda _: v("return getComputedStyle(document.body).getPropertyValue('--rail-art').trim()") == 'none')
+    assert rect('#browser')[3] == v("return window.innerHeight") - 76 - 40
+    d.set_window_size(1040, 820)
+    settle_chrome()
+    wait.until(lambda _: v("return getComputedStyle(document.body).getPropertyValue('--rail-art').trim()") != 'none')
+
+    # Narrow capture, matching the mock's 640 x 720 collapsed window.
+    d.set_window_size(640, 720)
+    settle_chrome()
+    if expanded():
+        toggle_launcher()
+    assert rect('#browser')[0] == 32 and rect('#nav-bar')[0] == 80
+    screenshot('vertical-narrow-glass.png')
+    assert toggle_launcher() is True
+    d.set_window_size(1040, 820)
+    settle_chrome()
+
+    # Slim-rail option: the same 32px column at a wide window, switched live
+    # by the titan.verticalSlimRail pref, and back off again.
+    v("Services.prefs.setBoolPref('titan.verticalSlimRail', true)")
+    wait.until(lambda w: rect('#browser')[0] == 32)
+    settle_chrome()
+    assert rect('#browser') == [32, 76, 984, 704], rect('#browser')
+    assert rect('#nav-bar')[0] == 80, rect('#nav-bar')
+    assert rect('#nav-bar .titlebar-buttonbox-container')[:2] == [0, -3]
+    assert v("return getComputedStyle(document.body).getPropertyValue('--rail-art').trim()") == 'none'
+    slim = screenshot('vertical-slim-glass.png')
+    assert slim.getpixel((10, 200))[:3] == (82, 89, 110), 'slim elbow bar not painted'
+    assert slim.getpixel((30, 200))[:3] != (28, 60, 85), 'slim rail still painted'
+    v("Services.prefs.setBoolPref('titan.verticalSlimRail', false)")
+    wait.until(lambda w: rect('#browser')[0] == 96)
+    settle_chrome()
+    assert rect('#nav-bar')[0] == 96, rect('#nav-bar')
+
+    # Right-hand sidebar: no frame at all.
+    v("Services.prefs.setBoolPref('sidebar.position_start', false)")
+    wait.until(lambda _: v("return document.getElementById('sidebar-container').hasAttribute('sidebar-positionend')"))
+    settle_chrome()
+    assert rect('#browser')[0] == 0 and rect('#nav-bar')[0] == 0
+    assert v("return getComputedStyle(document.body,'::before').content") in ('none', '')
+    v("Services.prefs.setBoolPref('sidebar.position_start', true)")
+    wait.until(lambda _: not v("return document.getElementById('sidebar-container').hasAttribute('sidebar-positionend')"))
+    settle_chrome()
+    assert rect('#browser')[0] == 96
+
+    # Fullscreen in vertical mode has no frame inset.
+    d.fullscreen_window()
+    wait.until(lambda _: v("return document.documentElement.hasAttribute('inFullscreen')"))
+    assert rect('#browser')[0] == 0
+    d.set_window_rect(x=0, y=0, width=1040, height=820)
+    wait.until(lambda w: rect('#browser')[0] == 96)
+
+    # Back to horizontal: the frame is exactly where it started.
+    v("for (const t of [...gBrowser.tabs]) if (t.pinned) gBrowser.unpinTab(t)")
+    wait.until(lambda _: v("return document.querySelectorAll('#pinned-tabs-container .tabbrowser-tab').length") == 0)
+    set_vertical(False)
+    wait.until(lambda w: geometry(w)['#browser'] == [96, 112, 920, 668])
+    assert geometry(d)['#browser'] == [96, 112, 920, 668]
+    assert geometry(d)['#tabs-newtab-button'][2:] == [36, 28]
+    with d.context('chrome'):
+        settle(d)
+        restored = Image.open(io.BytesIO(d.get_screenshot_as_png())).convert('RGB')
+    for y in (12, 807):
+        assert restored.getpixel((8, y))[:3] == (82, 89, 110), f'horizontal elbow at {y}'
+    assert restored.getpixel((30, 200))[:3] == (28, 60, 85), 'horizontal rail not painted'
+    assert restored.getpixel((30, 450))[:3] == (255, 151, 123), 'horizontal tabs panel missing'
+    print('vertical: no-restart switch, visibility modes, expand/collapse, pin, reorder, history, widths, narrow, slim-rail pref, right sidebar, fullscreen and restore passed')
+    set_vertical(True)
+
+
+def run(d, frame):
+    d.set_window_size(1040, 820)
+    for part in ('theme', 'newtab'):
+        d.install_web_extension(str(ROOT / f'dist/titan-lcars-{part}.xpi'), permanent=False)
+    wait = WebDriverWait(d, 10)
+    wait.until(lambda w: chrome(w, "return Services.prefs.getStringPref('extensions.activeThemeID','')") == 'titan-lcars-theme@roskos.me')
+    wait.until(lambda w: chrome(w, "return window.BROWSER_NEW_TAB_URL.startsWith('moz-extension:')"))
+    chrome(d, 'window.BrowserCommands.openTab()')
+    d.switch_to.window(d.window_handles[-1])
+    wait.until(lambda w: w.execute_script("return document.querySelectorAll('#shortcuts-grid a').length===6 && /^[0-9]+$/.test(document.querySelector('#readout-addons').textContent)"))
+    wait.until(lambda w: w.execute_script("return document.getElementById('wallpaper')?.naturalWidth > 0 && !document.getElementById('choose').disabled"))
+    settle(d)
+    print('Firefox',d.capabilities['browserVersion'],'frame',frame,'focus after WebDriver switch',chrome(d,"return document.activeElement.id"))
+    print(geometry(d))
+    with d.context('chrome'):
+        settle(d)
+        window = Image.open(io.BytesIO(d.get_screenshot_as_png()))
+    assert window.size == (1040,820), window.size
+    pair('main' if frame else 'theme-only',window)
+    if not frame:
+        return
+    assert geometry(d)['#browser']==[96,112,920,668]
+    for y in (12, 807):
+        assert window.getpixel((8, y))[:3] == (82,89,110), 'gap under outer elbow'
+    assert window.getpixel((30,200))[:3] == (28,60,85), 'rail not painted'
+    assert window.getpixel((30,450))[:3] == (255,151,123), 'tabs panel missing'
+    assert chrome(d, '''const bar=document.querySelector('.urlbar-input-container'), input=document.querySelector('#urlbar-input');
+        return input.getBoundingClientRect().left >= bar.getBoundingClientRect().left + 64 &&
+          [...bar.querySelectorAll('#trust-icon-container, #identity-box, #remote-control-box, #page-action-buttons')]
+          .filter(e=>e.clientWidth).every(e=>e.getBoundingClientRect().left>=bar.getBoundingClientRect().left+64) &&
+          document.elementFromPoint(bar.getBoundingClientRect().left+32,bar.getBoundingClientRect().top+16)===bar''')
+    assert geometry(d)['#tabs-newtab-button'][2:]==[36,28]
+    for width in (920,560,859,860,1280,2560):
+        height = 720 if width == 560 else 668
+        d.set_window_size(width+120,height+152)
+        settle(d)
+        metrics = d.execute_script('''const $=s=>document.querySelector(s),box=s=>$(s).getBoundingClientRect();
+          return [innerWidth,innerHeight,document.documentElement.scrollWidth,
+          box('.clock-time').height,box('.search-row').y,box('.search-row').width,
+          box('.shortcuts .rule').top-box('#shortcuts-label').bottom,
+          getComputedStyle($('.shortcuts-grid')).gridTemplateColumns.split(' ').length,
+          box('.readout-num').height,...Array.from(document.querySelectorAll('.readout-num'),e=>e.textContent)]''')
+        print(width,metrics)
+        if width in (920,560):
+            pair('newtab-wide' if width==920 else 'newtab-narrow', Image.open(io.BytesIO(d.get_screenshot_as_png())))
+        assert metrics[0:3]==[width,height,width] and metrics[6]==6 and metrics[7]==(3 if width>=860 else 2), metrics
+        if width==920: assert metrics[3:6]==[150,214,500] and metrics[8]==64
+        if width==560:
+            assert metrics[3:6]==[96,148,512] and metrics[8]==44
+            print('narrow URL input', geometry(d)['#urlbar-input'])
+            with d.context('chrome'):
+                d.get_screenshot_as_file(str(OUT / 'frame-narrow-glass.png'))
+    d.set_window_size(1040,820)
+    check_wallpaper(d, wait)
+    for mode in ('always','never'):
+        chrome(d, "window.setToolbarVisibility(document.getElementById('PersonalToolbar'),arguments[0],true,false)", mode)
+        wait.until(lambda w: (geometry(w)['#PersonalToolbar'][3] > 0) == (mode=='always'))
+        g=geometry(d)
+        print('bookmarks',mode,g['#PersonalToolbar'],g['#browser'])
+        assert g['#browser'][1] == g['#navigator-toolbox'][3]
+    chrome(d, "document.getElementById('PanelUI-menu-button').click()")
+    wait.until(lambda w: chrome(w, "return document.getElementById('appMenu-popup').state === 'open'"))
+    print('menu open', chrome(d,'''let e=document.querySelector('#appMenu-popup .subviewbutton');return [e?.id, e && getComputedStyle(e).fontFamily,document.querySelector('#appMenu-popup').getBoundingClientRect().width]'''))
+    with d.context('chrome'):
+        settle(d)
+        d.get_screenshot_as_file(str(OUT / 'menu-glass.png'))
+    chrome(d, "document.getElementById('appMenu-popup').hidePopup()")
+    for state in (True,False):
+        chrome(d, "if (arguments[0]) window.SidebarController.show('viewHistorySidebar'); else window.SidebarController.hide()",state)
+        wait.until(lambda w: chrome(w, 'return window.SidebarController.isOpen')==state)
+        print('sidebar',state,geometry(d)['#tabbrowser-tabbox'])
+    d.fullscreen_window()
+    wait.until(lambda w: chrome(w,"return document.documentElement.hasAttribute('inFullscreen')"))
+    assert geometry(d)['#browser'][0] == 0
+    print('fullscreen: no frame inset')
+    d.set_window_rect(x=0,y=0,width=1040,height=820)
+    wait.until(lambda w: geometry(w)['#browser'][0] == 96)
+    for private in (False, True):
+        original = d.current_window_handle
+        handles = set(d.window_handles)
+        chrome(d, 'window.OpenBrowserWindow({private:arguments[0]})',private)
+        wait.until(lambda w: set(w.window_handles)-handles)
+        d.switch_to.window(next(iter(set(d.window_handles)-handles)))
+        wait.until(lambda w: chrome(w, 'return !!window.gBrowserInit?.delayedStartupFinished && !!window.gBrowser?.selectedBrowser'))
+        chrome(d, 'window.BrowserCommands.openTab()')
+        wait.until(lambda w: len(set(w.window_handles)-handles)>=2)
+        wait.until(lambda w: chrome(w, "return window.gBrowser.currentURI.spec !== 'about:blank'"))
+        info=chrome(d,"return [window.gBrowser.currentURI.scheme, window.gBrowser.currentURI.filePath, document.activeElement.id]")
+        print('private' if private else 'normal', info)
+        assert info[0:2] == (['about','privatebrowsing'] if private else ['moz-extension','/newtab.html'])
+        d.switch_to.window(original)
+    if frame:
+        check_vertical(d, wait)
+
+
+if __name__ == '__main__':
+    os.environ['MOZ_HEADLESS']='1'
+    for frame in (False, True):
+        with TemporaryDirectory(prefix='titan-only-') as folder, start(frame,folder) as driver:
+            run(driver,frame)

@@ -1,0 +1,60 @@
+{
+  "manifest_version": 2,
+  "name": "Titan LCARS",
+  "version": "0.2.0",
+  "description": "Titan.DS palette (TheLCARS Picard) for Firefox. Colors only; the LCARS frame comes from userChrome.css.",
+  "browser_specific_settings": {
+    "gecko": { "id": "titan-lcars-theme@roskos.me" }
+  },
+  "theme": {
+    "colors": {
+      "frame": "#101725",
+      "frame_inactive": "#141B28",
+
+      "toolbar": "#52596E",
+      "toolbar_text": "#F3F4F7",
+      "bookmark_text": "#F3F4F7",
+      "icons": "#F3F4F7",
+      "icons_attention": "#FF977B",
+      "toolbar_top_separator": "#101725",
+      "toolbar_bottom_separator": "#2A7193",
+      "toolbar_vertical_separator": "#70778F",
+      "button_background_hover": "#70778F",
+      "button_background_active": "#2A7193",
+
+      "tab_selected": "#FF977B",
+      "tab_text": "#000000",
+      "tab_background_text": "#D2D5DF",
+      "tab_line": "#FF977B",
+      "tab_loading": "#41C4F7",
+
+      "toolbar_field": "#171B24",
+      "toolbar_field_text": "#D2D5DF",
+      "toolbar_field_border": "#2F3749",
+      "toolbar_field_focus": "#171B24",
+      "toolbar_field_text_focus": "#F3F4F7",
+      "toolbar_field_border_focus": "#FF977B",
+      "toolbar_field_highlight": "#FF977B",
+      "toolbar_field_highlight_text": "#000000",
+
+      "popup": "#2F3749",
+      "popup_text": "#D2D5DF",
+      "popup_border": "#52596E",
+      "popup_highlight": "#FF977B",
+      "popup_highlight_text": "#000000",
+
+      "sidebar": "#171B24",
+      "sidebar_text": "#D2D5DF",
+      "sidebar_border": "#52596E",
+      "sidebar_highlight": "#FF977B",
+      "sidebar_highlight_text": "#000000",
+
+      "ntp_background": "#101725",
+      "ntp_text": "#D2D5DF",
+      "ntp_card_background": "#171B24"
+    },
+    "properties": {
+      "color_scheme": "dark"
+    }
+  }
+}

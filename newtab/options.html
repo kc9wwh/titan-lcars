@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Titan LCARS New Tab — Shortcuts</title>
+  <link rel="stylesheet" href="newtab.css">
+  <style>
+    body { padding: 24px; }
+    .options-wrap { max-width: 600px; margin: 0 auto; }
+    .shortcut-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; margin-bottom: 10px; align-items: center; }
+    .shortcut-row input { height: 32px; background: var(--t-inset); color: var(--t-text); border: 1px solid var(--t-pill-allday); border-radius: 4px; padding: 0 10px; font-family: 'Antonio', sans-serif; font-size: 15px; outline: none; }
+    .shortcut-row input:focus-visible { border-color: var(--t-accent); }
+    .shortcut-row button { height: 28px; padding: 0 12px; border-radius: 14px; border: 0; background: var(--t-pill); color: #000; font-family: 'Antonio', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .shortcut-row button:hover { background: var(--t-accent); }
+    #save-status { margin-top: 12px; color: var(--t-accent); font-weight: 700; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="options-wrap">
+    <h1 class="section-title">Edit Shortcuts</h1>
+    <div class="rule"><span></span><span></span><span></span></div>
+    <form id="shortcuts-form">
+      <div id="rows"></div>
+      <button type="submit" class="search-pill" style="width:auto;padding:0 20px;height:32px;border-radius:16px;margin-top:12px;">Save Shortcuts</button>
+      <div id="save-status" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>

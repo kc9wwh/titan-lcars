@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="glass.css">
+</head>
+<body>
+  <div class="glass" aria-hidden="true">
+    <img id="wallpaper" src="titan.svg" alt="">
+  </div>
+  <main class="dashboard" role="main">
+    <section class="clock" aria-label="Clock">
+      <time id="clock-time" class="clock-time" datetime="">00:00</time>
+      <div class="clock-meta">
+        <div id="clock-day" class="clock-day">MONDAY</div>
+        <div id="clock-date" class="clock-date">01 JANUARY 2026</div>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" aria-labelledby="search-label shortcuts-label">
+        <h2 id="search-label" class="visually-hidden">Search</h2>
+        <form id="search-form" class="search-row" action="#" autocomplete="off">
+          <label for="search-input" class="search-pill">SEARCH</label>
+          <input id="search-input" type="text" placeholder="Search or type a URL" enterkeyhint="search">
+        </form>
+
+        <div class="shortcuts">
+          <h2 id="shortcuts-label" class="section-title">Shortcuts</h2>
+          <div class="rule"><span></span><span></span><span></span></div>
+          <nav id="shortcuts-grid" class="shortcuts-grid" aria-label="Shortcuts">
+            <!-- filled by JS -->
+          </nav>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="agenda-label">
+        <h2 id="agenda-label" class="section-title">Agenda</h2>
+        <div class="rule"><span></span><span></span><span></span></div>
+        <div id="agenda" class="agenda">
+          <div class="agenda-empty">
+            <span class="pill">NONE</span>
+            <span class="agenda-text">No calendar linked</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="readouts" aria-label="Readouts">
+      <div class="readout">
+        <p>Tabs open</p>
+        <div id="readout-tabs" class="readout-num">--</div>
+        <span class="readout-bar" style="background:#2A7193"></span>
+      </div>
+      <div class="readout">
+        <p>Downloads</p>
+        <div id="readout-downloads" class="readout-num">--</div>
+        <span class="readout-bar" style="background:#FF977B"></span>
+      </div>
+      <div class="readout">
+        <p>Add-ons</p>
+        <div id="readout-addons" class="readout-num">--</div>
+        <span class="readout-bar" style="background:#70778F"></span>
+      </div>
+    </section>
+  </main>
+
+  <button id="appearance" popovertarget="wallpaper-panel" aria-label="Wallpaper settings" title="Wallpaper settings">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <rect x="2.5" y="4" width="19" height="16" rx="4"/>
+      <circle cx="8.5" cy="9.5" r="1.8"/><path d="m3 17 5-4 3 2 5-6 5 6"/>
+    </svg>
+    <span>Wallpaper</span>
+  </button>
+  <section id="wallpaper-panel" popover aria-labelledby="wallpaper-title">
+    <header>
+      <h2 id="wallpaper-title" class="section-title">Wallpaper</h2>
+      <button popovertarget="wallpaper-panel" popovertargetaction="hide" aria-label="Close wallpaper settings">×</button>
+    </header>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <button id="choose" disabled>Choose image…</button>
+    <p>JPG, PNG or WebP · Saved on this device</p>
+    <label for="opacity">Opacity <output id="opacity-value" for="opacity"></output></label>
+    <input id="opacity" type="range" min="0" max="100" value="70" disabled>
+    <label for="blur">Blur <output id="blur-value" for="blur"></output></label>
+    <input id="blur" type="range" min="0" max="32" value="6" disabled>
+    <button id="restore" disabled>Restore Titan</button>
+    <p id="wallpaper-status" role="status"></p>
+  </section>
+  <script src="wallpaper.js"></script>
+  <script src="newtab.js"></script>
+</body>
+</html>
