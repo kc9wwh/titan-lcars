@@ -189,6 +189,12 @@ def check_vertical(d, wait):
     assert frame['#sidebar-container'][:2] == [96, 76], frame
     assert frame['#tabbrowser-tabbox'][0] == launcher_right(), frame
     assert frame['#nav-bar .titlebar-buttonbox-container'][:2] == [0, 6], frame
+    # The urlbar end cap is in the shared rules, so it closes the field here too.
+    assert v("""const bar=document.querySelector('.urlbar-input-container');
+        const cap=getComputedStyle(bar,'::after'); const b=bar.getBoundingClientRect();
+        return cap.content === '"" / ""' && cap.backgroundColor === 'rgb(42, 113, 147)' &&
+          cap.borderRadius === '0px 16px 16px 0px' &&
+          document.elementFromPoint(b.right-8,b.top+16)===bar"""), 'vertical urlbar end cap missing'
 
     image = screenshot('vertical-expanded-glass.png')
     assert image.size == (1040, 820), image.size
@@ -407,6 +413,16 @@ def run(d, frame):
           [...bar.querySelectorAll('#trust-icon-container, #identity-box, #remote-control-box, #page-action-buttons')]
           .filter(e=>e.clientWidth).every(e=>e.getBoundingClientRect().left>=bar.getBoundingClientRect().left+64) &&
           document.elementFromPoint(bar.getBoundingClientRect().left+32,bar.getBoundingClientRect().top+16)===bar''')
+    # End cap: a narrow blue half-pill after the page actions, flush with the
+    # field's right edge, with the background rounded to meet it.
+    assert chrome(d, '''const bar=document.querySelector('.urlbar-input-container');
+        const cap=getComputedStyle(bar,'::after'), bg=document.querySelector('.urlbar-background');
+        const b=bar.getBoundingClientRect();
+        return cap.content === '"" / ""' && cap.backgroundColor === 'rgb(42, 113, 147)' &&
+          cap.borderRadius === '0px 16px 16px 0px' && getComputedStyle(bg).borderRadius === '16px' &&
+          document.elementFromPoint(b.right-8,b.top+16)===bar'''), 'urlbar end cap missing'
+    urlbar = geometry(d)['#urlbar']
+    assert window.getpixel((urlbar[0]+urlbar[2]-8, urlbar[1]+16))[:3] == (42,113,147), 'urlbar end cap not painted'
     assert geometry(d)['#tabs-newtab-button'][2:]==[36,28]
     for width in (920,560,859,860,1280,2560):
         height = 720 if width == 560 else 668
@@ -425,6 +441,11 @@ def run(d, frame):
         if width==920: assert metrics[3:6]==[150,214,500] and metrics[8]==64
         if width==560:
             assert metrics[3:6]==[96,148,512] and metrics[8]==44
+            # Narrow: the decorative URL segment and end cap give their width back.
+            assert chrome(d, """const bar=document.querySelector('.urlbar-input-container');
+              return getComputedStyle(bar,'::before').content==='none' &&
+                getComputedStyle(bar,'::after').content==='none' &&
+                getComputedStyle(document.querySelector('.urlbar-background')).borderRadius==='16px'""")
             print('narrow URL input', geometry(d)['#urlbar-input'])
             with d.context('chrome'):
                 d.get_screenshot_as_file(str(OUT / 'frame-narrow-glass.png'))
