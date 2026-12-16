@@ -55,10 +55,16 @@ for part in ("theme", "newtab"):
 frame = DIST / "titan-lcars-frame.zip"
 check(frame.is_file(), "titan-lcars-frame.zip exists")
 if frame.is_file():
-    members = names(frame)
-    for required in ("chrome/userChrome.css", "install-frame.sh",
-                     "install-frame.py", "INSTALL.md"):
+    with ZipFile(frame) as zf:
+        members = zf.namelist()
+        infos = {info.filename: info for info in zf.infolist()}
+    for required in ("chrome/userChrome.css", "Install Titan Frame.command",
+                     "install-frame.sh", "install-frame.py", "INSTALL.md"):
         check(required in members, f"frame zip contains {required}")
+    command = infos.get("Install Titan Frame.command")
+    if command is not None:
+        executable = bool((command.external_attr >> 16) & 0o111)
+        check(executable, "Install Titan Frame.command is executable")
     leaked = [m for m in members if Path(m).name == "user.js"]
     check(not leaked, f"frame zip ships no user.js ({leaked or 'clean'})")
     junk = [m for m in members if ".DS_Store" in m or "__pycache__" in m]

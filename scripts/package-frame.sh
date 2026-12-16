@@ -10,5 +10,8 @@ cp -R profile/chrome "$STAGE/chrome"
 find "$STAGE/chrome" -name '.DS_Store' -delete
 cp scripts/install-frame.sh scripts/install-frame.py "$STAGE/"
 cp docs/INSTALL.md "$STAGE/INSTALL.md"
-(cd "$STAGE" && zip -qr "$OLDPWD/dist/titan-lcars-frame.zip" chrome install-frame.sh install-frame.py INSTALL.md)
+cp scripts/install-frame.command "$STAGE/Install Titan Frame.command"
+chmod +x "$STAGE/Install Titan Frame.command"
+(cd "$STAGE" && zip -qr "$OLDPWD/dist/titan-lcars-frame.zip" chrome \
+    "Install Titan Frame.command" install-frame.sh install-frame.py INSTALL.md)
 printf '%s\n' 'Wrote dist/titan-lcars-frame.zip (unsigned frame files plus installer; no user.js).'

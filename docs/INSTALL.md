@@ -9,7 +9,7 @@ Targets Firefox 162.0 on macOS with the Nova theme. The add-ons and the frame in
    * [Titan LCARS New Tab 0.3.0](https://addons.mozilla.org/firefox/downloads/file/5404850/b66d9234021b48bab485-0.3.0.xpi) — dashboard. Confirm the new-tab replacement if Firefox asks.
 
    The theme and dashboard work without the frame.
-2. **Frame.** Quit Firefox, then run `./scripts/install-frame.sh` from this folder. It finds your default profile, backs up any existing `chrome/` folder as `chrome.titan-backup-<timestamp>`, copies in `profile/chrome/`, and adds `toolkit.legacyUserProfileCustomizations.stylesheets = true` to the profile's `user.js`. Restart Firefox. Pass a profile path to target a non-default profile: `./scripts/install-frame.sh /path/to/profile`. Add `--dry-run` to preview without changing anything.
+2. **Frame.** Quit Firefox, then run `./scripts/install-frame.sh` from this folder. It finds your default profile, backs up any existing `chrome/` folder as `chrome.titan-backup-<timestamp>`, copies in `profile/chrome/`, and adds `toolkit.legacyUserProfileCustomizations.stylesheets = true` to the profile's `user.js`. Restart Firefox. Pass a profile path to target a non-default profile: `./scripts/install-frame.sh /path/to/profile`. Add `--dry-run` to preview without changing anything. From a release download instead, unzip `titan-lcars-frame.zip` and double-click `Install Titan Frame.command` (right-click → **Open** if macOS blocks it); it runs the same installer.
 3. **Optional:** with vertical tabs on, add the boolean pref `titan.verticalSlimRail` in `about:config` for the narrower 32 px outer column (see the README).
 
 **Sidebar side:** the frame supports the sidebar on the left only. With the sidebar moved to the right, the frame steps aside and Firefox's native chrome shows (some Titan colours still apply).
@@ -36,5 +36,5 @@ Quit only the Titan Firefox instance and rerun `./scripts/dev.sh` to pick up sou
 ## From source
 
 * `bash scripts/package.sh` (needs `web-ext`) lints and builds the unsigned add-on packages in `dist/`.
-* `bash scripts/package-frame.sh` builds `dist/titan-lcars-frame.zip`: the `chrome/` tree plus `install-frame.sh` / `install-frame.py` and this file. Unzip it anywhere and run `./install-frame.sh`. The ZIP deliberately contains no `user.js`; the installer adds just the one preference line.
+* `bash scripts/package-frame.sh` builds `dist/titan-lcars-frame.zip`: the `chrome/` tree plus `Install Titan Frame.command`, `install-frame.sh` / `install-frame.py` and this file. Unzip it anywhere and double-click `Install Titan Frame.command` (or run `./install-frame.sh`). The ZIP deliberately contains no `user.js`; the installer adds just the one preference line.
 * For color-only comparison without changing that profile, see the theme-only screenshots or use `bash scripts/capture.sh` after packaging.

@@ -44,7 +44,7 @@ jobs:
 
       - name: Shell and Python static checks
         run: |
-          shellcheck scripts/*.sh
+          shellcheck scripts/*.sh scripts/*.command
           python3 -c "import ast, glob; [ast.parse(open(f).read(), f) for f in sorted(glob.glob('scripts/*.py') + glob.glob('tests/*.py'))]"
 
       - name: No tracked junk or personal paths
