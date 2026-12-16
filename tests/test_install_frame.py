@@ -1,0 +1,100 @@
+"""Unit tests for scripts/install-frame.py against fake Firefox profiles.
+
+Stdlib unittest only - no test dependencies to install in CI.
+Run: python3 -m unittest discover -s tests -v
+"""
+
+import fcntl
+import importlib.util
+import os
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "install_frame", ROOT / "scripts" / "install-frame.py")
+install_frame = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(install_frame)
+
+PREF_LINE = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+
+
+class InstallerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.profile = Path(self.tmp.name) / "xyz.default-release"
+        self.profile.mkdir()
+        (self.profile / "prefs.js").write_text("// fake profile\n")
+
+    def test_fresh_install_copies_chrome_and_sets_pref_once(self):
+        self.assertEqual(install_frame.main([str(self.profile)]), 0)
+        self.assertTrue((self.profile / "chrome" / "userChrome.css").is_file())
+        user_js = (self.profile / "user.js").read_text()
+        self.assertEqual(user_js.count(PREF_LINE), 1)
+        self.assertIn(install_frame.MARKER, user_js)
+
+    def test_existing_chrome_is_backed_up_and_pref_stays_single(self):
+        chrome = self.profile / "chrome"
+        chrome.mkdir()
+        (chrome / "keep.txt").write_text("mine")
+        self.assertEqual(install_frame.main([str(self.profile)]), 0)
+        backups = list(self.profile.glob("chrome.titan-backup-*"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual((backups[0] / "keep.txt").read_text(), "mine")
+        self.assertEqual(install_frame.main([str(self.profile)]), 0)
+        self.assertEqual((self.profile / "user.js").read_text().count(PREF_LINE), 1)
+
+    def test_dry_run_changes_nothing(self):
+        chrome = self.profile / "chrome"
+        chrome.mkdir()
+        (chrome / "keep.txt").write_text("mine")
+        (self.profile / "user.js").write_text("// existing\n")
+        self.assertEqual(
+            install_frame.main(["--dry-run", str(self.profile)]), 0)
+        self.assertEqual((chrome / "keep.txt").read_text(), "mine")
+        self.assertFalse((chrome / "userChrome.css").exists())
+        self.assertEqual((self.profile / "user.js").read_text(), "// existing\n")
+
+    def test_refuses_directory_without_prefs_js(self):
+        empty = Path(self.tmp.name) / "not-a-profile"
+        empty.mkdir()
+        with self.assertRaises(SystemExit):
+            install_frame.main([str(empty)])
+
+    def test_refuses_profile_locked_by_running_firefox(self):
+        lock = self.profile / ".parentlock"
+        lock.touch()
+        with lock.open("r+b") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertTrue(install_frame.firefox_running(self.profile))
+            with self.assertRaises(SystemExit):
+                install_frame.main([str(self.profile)])
+
+    def test_stale_parentlock_file_is_not_running(self):
+        (self.profile / ".parentlock").touch()
+        self.assertFalse(install_frame.firefox_running(self.profile))
+
+    def test_user_js_without_trailing_newline_gets_separator(self):
+        original = 'user_pref("example", 1);'
+        (self.profile / "user.js").write_text(original)
+        self.assertEqual(install_frame.main([str(self.profile)]), 0)
+        content = (self.profile / "user.js").read_text()
+        self.assertTrue(content.startswith(original + "\n" + install_frame.MARKER))
+
+    def test_default_profile_from_profiles_ini(self):
+        home = Path(self.tmp.name) / "home"
+        app_dir = home / "Library" / "Application Support" / "Firefox"
+        profile = app_dir / "Profiles" / "abc.default-release"
+        profile.mkdir(parents=True)
+        (profile / "prefs.js").write_text("// launched\n")
+        (app_dir / "profiles.ini").write_text(
+            "[Install]\nDefault=Profiles/abc.default-release\nLocked=1\n")
+        with mock.patch.dict(os.environ, {"HOME": str(home)}):
+            self.assertEqual(install_frame.default_profile(), profile)
+
+
+if __name__ == "__main__":
+    unittest.main()
