@@ -10,7 +10,11 @@ from selenium.webdriver.firefox.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'docs/comparison'
+REFS = ROOT / 'docs/comparison'
+# Screenshots and comparisons go to CAPTURE_OUT when set (CI uploads them as
+# artifacts); reference images are always read from the repo.
+OUT = Path(os.environ['CAPTURE_OUT']) if os.getenv('CAPTURE_OUT') else REFS
+OUT.mkdir(parents=True, exist_ok=True)
 DRIVER = os.getenv('GECKODRIVER') or shutil.which('geckodriver')
 if not DRIVER:
     raise SystemExit('Set GECKODRIVER or add geckodriver to PATH')
@@ -54,7 +58,7 @@ def geometry(d):
 
 
 def pair(name, image):
-    ref = Image.open(OUT / f'reference-{name}.png').convert('RGB')
+    ref = Image.open(REFS / f'reference-{name}.png').convert('RGB')
     image = image.convert('RGB')
     image.save(OUT / f'{name}-glass.png')
     comparison = Image.new('RGB', (image.width * 2 + 12, image.height), '#2F3749')
