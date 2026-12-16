@@ -134,12 +134,21 @@ def show_dashboard(connection, stream, addon_id):
     manifest = dashboard.get("manifestURL", "")
     if not manifest.startswith("moz-extension://"):
         return
-    tabs = request(connection, stream, "root", "listTabs")["tabs"]
-    for tab in tabs:
-        if tab.get("selected") and tab.get("url") == STARTUP_TAB:
-            url = manifest.rsplit("/", 1)[0] + "/newtab.html"
-            request(connection, stream, tab["actor"], "navigateTo", url=url, waitForLoad=False)
-            break
+    url = manifest.rsplit("/", 1)[0] + "/newtab.html"
+    # The startup tab may not be selected yet when the debugger socket comes
+    # up, especially on slow machines; retry briefly instead of leaving the
+    # blank page open.
+    deadline = time.monotonic() + 10
+    while True:
+        tabs = request(connection, stream, "root", "listTabs")["tabs"]
+        for tab in tabs:
+            if tab.get("selected") and (tab.get("url") or "").startswith("about:blank"):
+                request(connection, stream, tab["actor"], "navigateTo", url=url, waitForLoad=False)
+                return
+        if time.monotonic() >= deadline:
+            print("Titan development: no selected startup tab found; leaving it as is.", flush=True)
+            return
+        time.sleep(0.2)
 
 
 def launch(profile):
