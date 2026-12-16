@@ -75,7 +75,7 @@
       background: linear-gradient(115deg, #ffffff12, #c7e4ff06), #182233d9 !important;
       backdrop-filter: blur(18px) saturate(130%);
       border: 0 !important;
-      border-radius: 16px 0 0 16px !important;
+      border-radius: 16px !important;
       box-shadow: inset 0 -3px var(--core), inset 0 1px #ffffff26 !important;
       outline: none !important;
     }
@@ -84,7 +84,7 @@
       outline: 2px solid var(--peach) !important;
       outline-offset: 2px;
     }
-    & #urlbar:not([open]) .urlbar-input-container { padding-inline-start: 0 !important; align-items: center; }
+    & #urlbar:not([open]) .urlbar-input-container { padding-inline: 0 !important; align-items: center; }
     & #urlbar:not([open]) .urlbar-input-container::before {
       content: 'URL' / '';
       box-sizing: border-box;
@@ -99,6 +99,18 @@
       letter-spacing: .06em;
       text-align: right;
       color: black;
+      pointer-events: none;
+    }
+    /* Narrow blue cap closes the field after the page actions, mirroring
+       the peach URL segment: a half-pill end flush with the background. */
+    & #urlbar:not([open]) .urlbar-input-container::after {
+      content: '' / '';
+      box-sizing: border-box;
+      flex: 0 0 16px;
+      height: 32px;
+      margin-left: 6px;
+      background: var(--blue);
+      border-radius: 0 16px 16px 0;
       pointer-events: none;
     }
     & #urlbar-input { font: 400 17px Antonio, sans-serif !important; letter-spacing: .02em; color: #D2D5DF !important; }
@@ -211,6 +223,7 @@
 
       @media (max-width: 800px) {
         & #urlbar:not([open]) .urlbar-input-container::before { content: none; }
+        & #urlbar:not([open]) .urlbar-input-container::after { content: none; }
         & #nav-bar { margin-inline: 80px 8px !important; }
         & #nav-bar-customization-target { gap: 2px; }
       }
@@ -371,6 +384,7 @@
          width back to the address field. */
       @media (max-width: 800px) {
         & #urlbar:not([open]) .urlbar-input-container::before { content: none; }
+        & #urlbar:not([open]) .urlbar-input-container::after { content: none; }
         & #nav-bar-customization-target { gap: 2px; }
       }
       @media (max-width: 839px) {
