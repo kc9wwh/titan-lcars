@@ -22,6 +22,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # full history for secret scanning
+          # Fetch the PR head by ref name. The default pull_request checkout
+          # fetches GitHub's synthetic merge SHA, which this repo's server
+          # refuses ("couldn't find remote ref <merge-sha>").
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.number) || github.ref }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
