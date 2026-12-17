@@ -12,21 +12,21 @@ Two minutes, two parts. The add-ons work on their own; the frame is the optional
    * [Titan LCARS 0.2.0](https://addons.mozilla.org/firefox/downloads/file/5404855/3cbc6bbe145d46309846-0.2.0.xpi) — the colour theme.
    * [Titan LCARS New Tab 0.3.0](https://addons.mozilla.org/firefox/downloads/file/5404850/b66d9234021b48bab485-0.3.0.xpi) — the dashboard. Confirm the new-tab replacement if Firefox asks.
 2. **Add the frame** (same LCARS surround as the screenshots):
-   * Easiest: quit Firefox, then in a terminal in this folder run `./scripts/install-frame.sh`. It copies `profile/chrome/` into your default profile (backing up any existing `chrome/` folder) and switches on the one preference the frame needs. Restart Firefox.
+   * Easiest: quit Firefox, then in a terminal in this folder run `./scripts/install-frame.sh`. It lists your Firefox profiles by name and asks which one to install into (copying `profile/chrome/`, backing up any existing `chrome/` folder, and switching on the one preference the frame needs). Restart Firefox. Add `--profile "Personal"` to skip the prompt, or `--all` to install into every profile.
    * From a release download: get [titan-lcars-frame.zip](https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-frame.zip), unzip it, quit Firefox, and double-click `Install Titan Frame.command` (or run `./install-frame.sh` in the unzipped folder). If macOS blocks the double-click, right-click the file and choose **Open**.
-   * By hand: quit Firefox. Type `about:supporting-information` in the address bar and click **Open Folder** beside **Profile Folder**. Create a folder named `chrome` inside it and copy everything from `profile/chrome/` into it (`userChrome.css`, the five `elbow`/`rail` SVGs, and the `fonts/` folder). Then open `about:config`, create the boolean preference `toolkit.legacyUserProfileCustomizations.stylesheets` and set it to `true`. Restart Firefox.
+   * By hand: quit Firefox. Type `about:supporting-information` in the address bar and click **Open Folder** beside **Profile Folder**. Create a folder named `chrome` inside it and copy everything from `profile/chrome/` into it (`userChrome.css`, the six `elbow`/`rail` SVGs, and the `fonts/` folder). Then open `about:config`, create the boolean preference `toolkit.legacyUserProfileCustomizations.stylesheets` and set it to `true`. Restart Firefox.
 
 To uninstall the frame: quit Firefox, delete the profile's `chrome/` folder (or rename your `chrome.titan-backup-*` folder back to `chrome/`), and remove the two Titan lines the installer added to `user.js`. The add-ons uninstall normally from `about:addons`. Full details, including the developer preview, are in [docs/INSTALL.md](docs/INSTALL.md).
 
 **Known limitation:** vertical tabs are supported with the sidebar on the **left** only. If you move the sidebar to the right (`sidebar.position_start` off), the frame deliberately steps aside and Firefox's native chrome shows through — a few Titan colours (nav buttons, URL field) still apply, but the elbows, rails and tab pills do not.
 
-## Vertical tabs: the slim rail option
+## Slim rail option
 
-With vertical tabs turned on (sidebar on the left), the frame wraps the native launcher. Below 860 px wide the outer column already drops from 96 px to 32 px. To get that extra 64 px of page width at any window size, create a boolean preference in `about:config`:
+With vertical tabs turned on (sidebar on the left), the outer column automatically drops from 96 px to 32 px below 860 px wide. To use the slim frame at any window size, with either horizontal or vertical tabs, create a boolean preference in `about:config`:
 
-`titan.verticalSlimRail` = `true`
+`titan.slimRail` = `true`
 
-The rail panels drop out, the elbows narrow to a 20 px bar, and the page gains 64 px at any window size. It takes effect immediately, with no restart; set it to `false` to restore the full frame. Horizontal tabs are unaffected.
+The elbows narrow to a 20 px bar, and the page gains 64 px. All four coloured rail panels and their labels remain, compressed into the narrower column. It takes effect immediately, with no restart; set it to `false` to restore the full frame. The previous `titan.verticalSlimRail` preference still works for existing profiles.
 
 ## Glass and wallpaper
 

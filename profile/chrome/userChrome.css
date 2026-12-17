@@ -232,17 +232,20 @@
          Paint behind the two siblings, never behind unrelated chrome documents. */
       & > body {
         --rail-art: none;
+        --rail-position: 0 155px;
+        --rail-size: 72px calc(100% - 305px);
         --top-a: 130px;
         --top-b: 170px;
         --bottom-a: 220px;
         --bottom-b: 190px;
         /* Extend the elbow fill to the outer edges. Let macOS clip its own
            corners instead of drawing a second radius inside the window. */
-        background: linear-gradient(var(--steel) 0 0) left top / 48px 48px no-repeat,
-                    linear-gradient(var(--steel) 0 0) left bottom / 48px 48px no-repeat,
-                    url('elbow-top.svg') left top / 240px 150px no-repeat,
-                    url('elbow-bottom.svg') left bottom / 240px 150px no-repeat,
-                    var(--rail-art) 0 155px / 72px calc(100% - 305px) no-repeat,
+        --frame-art: linear-gradient(var(--steel) 0 0) left top / 48px 48px no-repeat,
+                     linear-gradient(var(--steel) 0 0) left bottom / 48px 48px no-repeat,
+                     url('elbow-top.svg') left top / 240px 150px no-repeat,
+                     url('elbow-bottom.svg') left bottom / 240px 150px no-repeat;
+        background: var(--frame-art),
+                    var(--rail-art) var(--rail-position) / var(--rail-size) no-repeat,
                     radial-gradient(ellipse 65% 160px at 21% 0, #7ca9db35, transparent),
                     radial-gradient(ellipse 50% 150px at 98% 0, #ec9ba323, transparent),
                     radial-gradient(ellipse 65% 90px at 60% 100%, #6374bb27, transparent),
@@ -283,6 +286,35 @@
       @media (min-height: 485px) {
         & > body { --rail-art: url('rail.svg'); }
       }
+      /* Slim rail: opt in at any width in horizontal mode. Keep the detailed
+         four-panel artwork, reduced to the 20px outer bar. The old vertical-only
+         pref remains as a fallback for existing profiles. */
+      @media -moz-pref("titan.slimRail"), -moz-pref("titan.verticalSlimRail") {
+        & > body {
+          --rail-art: url('rail-narrow.svg');
+          --rail-position: 0 119px;
+          --rail-size: 20px calc(100% - 238px);
+          --frame-art: linear-gradient(var(--steel) 0 0) left top / 20px 40px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left top / 40px 22px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left bottom / 20px 40px no-repeat,
+                       linear-gradient(var(--steel) 0 0) left bottom / 40px 22px no-repeat,
+                       url('elbow-top-narrow.svg') left top / 240px 120px no-repeat,
+                       url('elbow-bottom-narrow.svg') left bottom / 240px 120px no-repeat;
+        }
+        & #TabsToolbar .titlebar-buttonbox-container { top: -3px !important; }
+        /* The window controls occupy the 22px band above these rows, so the
+           horizontal layout can align everything with the 32px page edge. */
+        & #TabsToolbar > .titlebar-spacer[type="pre-tabs"] {
+          width: 32px !important;
+          flex: 0 0 32px !important;
+        }
+        & #nav-bar { margin-inline: 32px 8px !important; }
+        & #PersonalToolbar { margin-inline: 32px 8px !important; }
+        & #browser { margin-left: 32px !important; }
+      }
+      @media (max-height: 484px) {
+        & > body { --rail-art: none; }
+      }
       & #sidebar-container { background-color: var(--ink) !important; color: var(--star) !important; }
     }
 
@@ -318,6 +350,8 @@
       /* Outer frame: same elbows, rail and labels as the horizontal layout. */
       & > body {
         --rail-art: none;
+        --rail-position: 0 155px;
+        --rail-size: 72px calc(100% - 305px);
         --top-a: 130px;
         --top-b: 170px;
         --bottom-a: 220px;
@@ -327,7 +361,7 @@
                      url('elbow-top.svg') left top / 240px 150px no-repeat,
                      url('elbow-bottom.svg') left bottom / 240px 150px no-repeat;
         background: var(--frame-art),
-                    var(--rail-art) 0 155px / 72px calc(100% - 305px) no-repeat,
+                    var(--rail-art) var(--rail-position) / var(--rail-size) no-repeat,
                     radial-gradient(ellipse 65% 160px at 21% 0, #7ca9db35, transparent),
                     radial-gradient(ellipse 50% 150px at 98% 0, #ec9ba323, transparent),
                     radial-gradient(ellipse 65% 90px at 60% 100%, #6374bb27, transparent),
@@ -357,21 +391,22 @@
       @media (min-height: 485px) {
         & > body { --rail-art: url('rail.svg'); }
       }
-      /* Slim rail: the outer column shrinks to 32px, the elbow bar to 20px,
-         no rail. Automatic below 860px; at any width when the user sets the
-         boolean pref titan.verticalSlimRail (about:config), for the extra
-         64px of page width. Takes effect live, no restart. */
-      @media (max-width: 860px), -moz-pref("titan.verticalSlimRail") {
+      /* Slim rail: the outer column shrinks to 32px and the elbow bar to 20px,
+         retaining all four coloured rail panels and their labels. Automatic
+         below 860px; opt in at any width with titan.slimRail (about:config).
+         The old vertical-only pref remains as a fallback. Live, no restart. */
+      @media (max-width: 860px), -moz-pref("titan.slimRail"), -moz-pref("titan.verticalSlimRail") {
         & > body {
-          --rail-art: none;
+          --rail-art: url('rail-narrow.svg');
+          --rail-position: 0 119px;
+          --rail-size: 20px calc(100% - 238px);
           /* Curved 20px elbows, square outer corners for macOS to clip. */
           --frame-art: linear-gradient(var(--steel) 0 0) left top / 20px 40px no-repeat,
                        linear-gradient(var(--steel) 0 0) left top / 40px 22px no-repeat,
                        linear-gradient(var(--steel) 0 0) left bottom / 20px 40px no-repeat,
                        linear-gradient(var(--steel) 0 0) left bottom / 40px 22px no-repeat,
                        url('elbow-top-narrow.svg') left top / 240px 120px no-repeat,
-                       url('elbow-bottom-narrow.svg') left bottom / 240px 120px no-repeat,
-                       linear-gradient(var(--steel) 0 0) left 0 top 119px / 20px calc(100% - 238px) no-repeat;
+                       url('elbow-bottom-narrow.svg') left bottom / 240px 120px no-repeat;
         }
         & #nav-bar { margin-inline: 80px 8px !important; }
         /* Centre the window buttons on the 22px top band (dot centres at
@@ -379,6 +414,9 @@
         & #nav-bar .titlebar-buttonbox-container { top: -35px !important; left: -80px !important; }
         & #PersonalToolbar { margin-inline: 80px 8px !important; }
         & #browser { margin-left: 32px !important; }
+      }
+      @media (max-height: 484px) {
+        & > body { --rail-art: none; }
       }
       /* Same threshold as horizontal: the decorative URL label gives its
          width back to the address field. */

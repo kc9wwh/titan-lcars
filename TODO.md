@@ -5,7 +5,7 @@ Current baseline: provisionally signed, unlisted theme and dashboard. The option
 ## Next builds
 
 * [x] **Vertical tabs:** Build a vertical LCARS frame around Firefox’s native tab sidebar. Keep the existing horizontal layout intact. Check expanded and collapsed modes, pinned tabs, tab drag/reorder, sidebar controls, and narrow windows. Switch between orientations without restarting.
-* [x] **Slim rail option:** Let vertical-tab users reclaim the 64 px outer column at any window width. Opt in with the `titan.verticalSlimRail` boolean pref in `about:config`; applies live, horizontal tabs unaffected.
+* [x] **Slim rail option:** Let horizontal- and vertical-tab users reclaim the 64 px outer column at any window width. Opt in with the `titan.slimRail` boolean pref in `about:config`; applies live and retains the four coloured, labelled rail panels. The legacy `titan.verticalSlimRail` pref remains supported.
 * [ ] **Right-hand sidebar:** Mirror the frame when the vertical-tab launcher is placed on the right. Today that layout deliberately falls back to Firefox’s native chrome.
 * [ ] **Shortcut editor:** Put **Edit** beside **Shortcuts**. Add, remove, and reorder links beyond the six defaults. Preserve existing links on upgrade and update open dashboards when you save.
 * [ ] **Agenda:** Replace “No calendar linked” with either an **Open Calendar** link or a hidden panel until we support sync. Scope read-only, opt-in Google Calendar separately so the dashboard can still run locally without a calendar connection.

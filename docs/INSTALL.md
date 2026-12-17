@@ -9,17 +9,29 @@ Targets Firefox 162.0 on macOS with the Nova theme. The add-ons and the frame in
    * [Titan LCARS New Tab 0.3.0](https://addons.mozilla.org/firefox/downloads/file/5404850/b66d9234021b48bab485-0.3.0.xpi) — dashboard. Confirm the new-tab replacement if Firefox asks.
 
    The theme and dashboard work without the frame.
-2. **Frame.** Quit Firefox, then run `./scripts/install-frame.sh` from this folder. It finds your default profile, backs up any existing `chrome/` folder as `chrome.titan-backup-<timestamp>`, copies in `profile/chrome/`, and adds `toolkit.legacyUserProfileCustomizations.stylesheets = true` to the profile's `user.js`. Restart Firefox. Pass a profile path to target a non-default profile: `./scripts/install-frame.sh /path/to/profile`. Add `--dry-run` to preview without changing anything. From a release download instead, unzip `titan-lcars-frame.zip` and double-click `Install Titan Frame.command` (right-click → **Open** if macOS blocks it); it runs the same installer.
-3. **Optional:** with vertical tabs on, add the boolean pref `titan.verticalSlimRail` in `about:config` for the narrower 32 px outer column (see the README).
+2. **Frame.** Quit Firefox, then run `./scripts/install-frame.sh` from this folder. It lists the Firefox profiles on this Mac — friendly name, path, and whether the frame or Titan theme is already there — and asks which one to install into. It backs up any existing `chrome/` folder as `chrome.titan-backup-<timestamp>`, copies in `profile/chrome/`, and adds `toolkit.legacyUserProfileCustomizations.stylesheets = true` to that profile's `user.js`. Restart Firefox. From a release download instead, unzip `titan-lcars-frame.zip` and double-click `Install Titan Frame.command` (right-click → **Open** if macOS blocks it); it runs the same installer.
+   * `./scripts/install-frame.sh --profile "Personal"` installs into one profile by name, without the prompt.
+   * `./scripts/install-frame.sh /path/to/profile` targets a profile folder directly.
+   * `./scripts/install-frame.sh --all` installs into every launched profile.
+   * `./scripts/install-frame.sh --dry-run` previews without changing anything.
+3. **Optional:** add the boolean pref `titan.slimRail` in `about:config` for the narrower 32 px outer column with horizontal or vertical tabs (see the README).
 
 **Sidebar side:** the frame supports the sidebar on the left only. With the sidebar moved to the right, the frame steps aside and Firefox's native chrome shows (some Titan colours still apply).
+
+### Second profile
+
+Firefox keeps extensions, the `chrome/` folder and the dashboard's wallpaper and shortcuts per profile, so a second profile needs its own copy of everything:
+
+1. **Frame.** Run `./scripts/install-frame.sh` and pick the second profile from the list. The names are the ones Firefox shows in its profile picker ("Personal", "Work"), read from the profile store in `~/Library/Application Support/Firefox/Profile Groups/<store>.sqlite`; the paths come from `profiles.ini`.
+2. **Add-ons.** Open the two AMO download links from a window running the second profile and choose **Add**. Extensions install into the profile that opened the link.
+3. **Settings.** In the second profile's `about:config`, set `sidebar.verticalTabs` and `sidebar.position_start` to `true` for the vertical-tab frame, and optionally `titan.slimRail` (see the README).
 
 ### Manual frame install
 
 Prefer clicking? Quit Firefox, then:
 
 1. Type `about:supporting-information` in the address bar; click **Open Folder** beside **Profile Folder** (`about:profiles` → your default profile → **Open Folder** also works).
-2. Create a folder named `chrome` in the profile folder and copy everything from `profile/chrome/` into it: `userChrome.css`, `elbow-top.svg`, `elbow-bottom.svg`, `elbow-top-narrow.svg`, `elbow-bottom-narrow.svg`, `rail.svg`, and the `fonts/` folder.
+2. Create a folder named `chrome` in the profile folder and copy everything from `profile/chrome/` into it: `userChrome.css`, `elbow-top.svg`, `elbow-bottom.svg`, `elbow-top-narrow.svg`, `elbow-bottom-narrow.svg`, `rail.svg`, `rail-narrow.svg`, and the `fonts/` folder.
 3. Open `about:config`, create the boolean preference `toolkit.legacyUserProfileCustomizations.stylesheets`, and set it to `true`.
 4. Restart Firefox.
 

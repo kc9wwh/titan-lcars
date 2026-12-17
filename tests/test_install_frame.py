@@ -6,8 +6,10 @@ Run: python3 -m unittest discover -s tests -v
 
 import fcntl
 import importlib.util
+import io
 import os
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -61,8 +63,10 @@ class InstallerTests(unittest.TestCase):
     def test_refuses_directory_without_prefs_js(self):
         empty = Path(self.tmp.name) / "not-a-profile"
         empty.mkdir()
-        with self.assertRaises(SystemExit):
-            install_frame.main([str(empty)])
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(install_frame.main([str(empty)]), 1)
+        self.assertIn("not a Firefox profile folder", out.getvalue())
+        self.assertFalse((empty / "chrome").exists())
 
     def test_refuses_profile_locked_by_running_firefox(self):
         lock = self.profile / ".parentlock"
@@ -70,8 +74,37 @@ class InstallerTests(unittest.TestCase):
         with lock.open("r+b") as handle:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             self.assertTrue(install_frame.firefox_running(self.profile))
-            with self.assertRaises(SystemExit):
-                install_frame.main([str(self.profile)])
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(install_frame.main([str(self.profile)]), 1)
+            self.assertIn("Firefox appears to be running", out.getvalue())
+            self.assertFalse((self.profile / "chrome").exists())
+
+    def test_explicit_path_skips_profile_discovery(self):
+        with mock.patch.object(
+                install_frame, "discover",
+                side_effect=AssertionError("discovery should not run")):
+            self.assertEqual(install_frame.main([str(self.profile)]), 0)
+        self.assertTrue((self.profile / "chrome" / "userChrome.css").is_file())
+
+    def test_unreadable_profiles_folder_does_not_block_discovery(self):
+        home = Path(self.tmp.name) / "home"
+        app_dir = home / "Library" / "Application Support" / "Firefox"
+        profile = app_dir / "Profiles" / "abc.default-release"
+        profile.mkdir(parents=True)
+        (profile / "prefs.js").write_text("// launched\n")
+        (app_dir / "profiles.ini").write_text(
+            "[Install]\nDefault=Profiles/abc.default-release\n")
+        real_iterdir = Path.iterdir
+
+        def guarded(path):
+            if Path(path) == app_dir / "Profiles":
+                raise PermissionError(1, "Operation not permitted", str(path))
+            return real_iterdir(path)
+
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), \
+                mock.patch.object(Path, "iterdir", guarded):
+            found = install_frame.discover()
+        self.assertEqual([entry["path"] for entry in found], [profile])
 
     def test_stale_parentlock_file_is_not_running(self):
         (self.profile / ".parentlock").touch()

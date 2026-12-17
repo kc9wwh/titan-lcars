@@ -313,19 +313,21 @@ def check_vertical(d, wait):
     d.set_window_size(1040, 820)
     settle_chrome()
 
-    # Slim-rail option: the same 32px column at a wide window, switched live
-    # by the titan.verticalSlimRail pref, and back off again.
-    v("Services.prefs.setBoolPref('titan.verticalSlimRail', true)")
+    # Slim-rail option: the same detailed 32px column at a wide window,
+    # switched live by titan.slimRail, and back off again.
+    v("Services.prefs.setBoolPref('titan.slimRail', true)")
     wait.until(lambda w: rect('#browser')[0] == 32)
     settle_chrome()
     assert rect('#browser') == [32, 76, 984, 704], rect('#browser')
     assert rect('#nav-bar')[0] == 80, rect('#nav-bar')
     assert rect('#nav-bar .titlebar-buttonbox-container')[:2] == [0, -3]
-    assert v("return getComputedStyle(document.body).getPropertyValue('--rail-art').trim()") == 'none'
+    assert 'rail-narrow.svg' in v("return getComputedStyle(document.body).getPropertyValue('--rail-art')")
     slim = screenshot('vertical-slim-glass.png')
-    assert slim.getpixel((10, 200))[:3] == (82, 89, 110), 'slim elbow bar not painted'
-    assert slim.getpixel((30, 200))[:3] != (28, 60, 85), 'slim rail still painted'
-    v("Services.prefs.setBoolPref('titan.verticalSlimRail', false)")
+    assert slim.getpixel((10, 200))[:3] == (28, 60, 85), 'slim HISTORY panel missing'
+    assert slim.getpixel((10, 450))[:3] == (255, 151, 123), 'slim TABS panel missing'
+    assert slim.getpixel((10, 650))[:3] == (82, 89, 110), 'slim SYNC panel missing'
+    assert slim.getpixel((30, 200))[:3] != (28, 60, 85), 'full-width rail still painted'
+    v("Services.prefs.setBoolPref('titan.slimRail', false)")
     wait.until(lambda w: rect('#browser')[0] == 96)
     settle_chrome()
     assert rect('#nav-bar')[0] == 96, rect('#nav-bar')
@@ -382,7 +384,28 @@ def check_vertical(d, wait):
         assert restored.getpixel((8, y))[:3] == (82, 89, 110), f'horizontal elbow at {y}'
     assert restored.getpixel((30, 200))[:3] == (28, 60, 85), 'horizontal rail not painted'
     assert restored.getpixel((30, 450))[:3] == (255, 151, 123), 'horizontal tabs panel missing'
+
+    # The same opt-in works in horizontal mode; the legacy pref remains a fallback.
+    v("Services.prefs.setBoolPref('titan.slimRail', true)")
+    wait.until(lambda w: rect('#browser')[0] == 32)
+    settle_chrome()
+    assert rect('#browser') == [32, 112, 984, 668], rect('#browser')
+    assert rect('#nav-bar') == [32, 70, 1000, 32], rect('#nav-bar')
+    assert rect('#sidebar-button')[0] == 32, rect('#sidebar-button')
+    assert rect('#tabbrowser-arrowscrollbox .tabbrowser-tab')[0] == 32
+    assert rect('#TabsToolbar .titlebar-buttonbox-container')[:2] == [0, -3]
+    slim = screenshot('horizontal-slim-glass.png')
+    assert slim.getpixel((10, 200))[:3] == (28, 60, 85), 'horizontal slim HISTORY panel missing'
+    assert slim.getpixel((10, 450))[:3] == (255, 151, 123), 'horizontal slim TABS panel missing'
+    v("Services.prefs.setBoolPref('titan.slimRail', false)")
+    wait.until(lambda w: rect('#browser')[0] == 96)
+    v("Services.prefs.setBoolPref('titan.verticalSlimRail', true)")
+    wait.until(lambda w: rect('#browser')[0] == 32)
+    v("Services.prefs.setBoolPref('titan.verticalSlimRail', false)")
+    wait.until(lambda w: rect('#browser')[0] == 96)
+    settle_chrome()
     print('vertical: no-restart switch, visibility modes, expand/collapse, pin, reorder, history, widths, narrow, slim-rail pref, emoji group label, right sidebar, fullscreen and restore passed')
+    print('horizontal: slim-rail pref and legacy fallback passed')
     set_vertical(True)
 
 
