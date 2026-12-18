@@ -106,6 +106,49 @@ class InstallerTests(unittest.TestCase):
             found = install_frame.discover()
         self.assertEqual([entry["path"] for entry in found], [profile])
 
+    def test_unreadable_profiles_ini_raises_permission_error(self):
+        home = Path(self.tmp.name) / "home"
+        app_dir = home / "Library" / "Application Support" / "Firefox"
+        app_dir.mkdir(parents=True)
+        ini = app_dir / "profiles.ini"
+        ini.write_text("[Profile0]\nPath=Profiles/abc.default-release\n")
+        real_read_text = Path.read_text
+
+        def guarded(path, *args, **kwargs):
+            if Path(path) == ini:
+                raise PermissionError(1, "Operation not permitted", str(path))
+            return real_read_text(path, *args, **kwargs)
+
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), \
+                mock.patch.object(Path, "read_text", guarded):
+            with self.assertRaises(PermissionError):
+                install_frame.discover()
+
+    def test_hidden_profiles_folder_raises_permission_error(self):
+        home = Path(self.tmp.name) / "home"
+        app_dir = home / "Library" / "Application Support" / "Firefox"
+        (app_dir / "Profiles").mkdir(parents=True)
+        real_iterdir = Path.iterdir
+
+        def guarded(path):
+            if Path(path) in (app_dir, app_dir / "Profiles"):
+                raise PermissionError(1, "Operation not permitted", str(path))
+            return real_iterdir(path)
+
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), \
+                mock.patch.object(Path, "iterdir", guarded):
+            with self.assertRaises(PermissionError):
+                install_frame.discover()
+
+    def test_no_profiles_explains_fix_instead_of_prompting(self):
+        with mock.patch.object(install_frame, "discover", return_value=[]):
+            with redirect_stdout(io.StringIO()) as out:
+                with self.assertRaises(SystemExit) as caught:
+                    install_frame.main([])
+        self.assertIn("No Firefox profiles found", str(caught.exception))
+        self.assertIn("Full Disk Access", str(caught.exception))
+        self.assertNotIn("which profile", out.getvalue())
+
     def test_stale_parentlock_file_is_not_running(self):
         (self.profile / ".parentlock").touch()
         self.assertFalse(install_frame.firefox_running(self.profile))

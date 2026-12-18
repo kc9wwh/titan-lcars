@@ -94,9 +94,18 @@ def read_ini(base):
     install_default = None
     if not ini.is_file():
         return entries, install_default
+    # Read explicitly: configparser.read() silently skips files it cannot
+    # open, which would hide macOS's permission error and make Firefox look
+    # like it has no profiles at all.
+    try:
+        text = ini.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return entries, install_default
+    except UnicodeDecodeError:
+        return entries, install_default
     parser = configparser.ConfigParser(interpolation=None)
     try:
-        parser.read(ini, encoding="utf-8")
+        parser.read_string(text)
     except configparser.Error:
         return entries, install_default
     for section in parser.sections():
@@ -216,15 +225,26 @@ def discover(base=None):
     if install_default:
         slot(install_default)["install_default"] = True
     disk = base / "Profiles"
+    denied = False
     try:
         children = sorted(disk.iterdir()) if disk.is_dir() else []
     except PermissionError:
         # macOS can protect Firefox's folder from the terminal. Discovery from
         # profiles.ini / the profile store does not require listing this folder.
+        denied = True
         children = []
     for child in children:
         if child.is_dir() and not child.name.startswith("."):
             slot(child)
+    if not profiles and base.is_dir():
+        # An empty result when macOS is hiding the folder is a permission
+        # problem, not an empty Firefox install. Tell the user how to fix it.
+        try:
+            next(base.iterdir(), None)
+        except PermissionError:
+            denied = True
+        if denied:
+            raise PermissionError(1, "Operation not permitted", str(base))
     for entry in profiles.values():
         if not entry["name"]:
             entry["name"] = entry["path"].name
@@ -453,6 +473,14 @@ def main(argv):
         targets = [Path(options["path"]).expanduser()]
     else:
         profiles = discover()
+        if not profiles:
+            raise SystemExit(
+                f"No Firefox profiles found under {short_path(app_dir())}.\n"
+                "If Firefox has profiles there, allow your terminal under "
+                "System Settings > Privacy & Security > Full Disk Access, then "
+                "reopen the terminal and try again.\n"
+                "Or pass the profile folder explicitly: install-frame.py /path/to/profile"
+            )
         if options["name"]:
             targets = [match_profile(profiles, options["name"])]
         elif options["all"]:
