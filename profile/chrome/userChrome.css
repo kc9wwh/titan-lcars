@@ -182,8 +182,11 @@
         max-width: 0 !important;
         padding: 0 !important;
       }
-      & .tabbrowser-tab:hover { --pill: var(--core); --fg: black; }
-      & .tabbrowser-tab:is([selected], [visuallyselected]) { --pill: var(--peach); --fg: black; }
+      & .tabbrowser-tab:hover:not([selected], [visuallyselected], [multiselected]) { --pill: var(--core); --fg: black; }
+      & .tabbrowser-tab:is([selected], [visuallyselected], [multiselected]) { --pill: var(--peach); --fg: black; }
+      /* An open Split View paints both panes as the active tab, matching the
+         peach focused pane even when only one carries [selected]. */
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab { --pill: var(--peach); --fg: black; }
       & .tab-background {
         background: var(--pill) !important;
         min-height: 28px !important;
@@ -193,7 +196,8 @@
         box-shadow: none !important;
         border-radius: 0 !important;
       }
-      & .tabbrowser-tab:is(:first-child, [first-visible-tab]) .tab-background { border-radius: 14px 0 0 14px !important; }
+      & #tabbrowser-arrowscrollbox > .tabbrowser-tab:is(:first-child, [first-visible-tab]) .tab-background { border-radius: 14px 0 0 14px !important; }
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox > tab-split-view-wrapper:is(:first-child, [first-visible-tab]) > .tabbrowser-tab:first-child .tab-background { border-radius: 14px 0 0 14px !important; }
       & .tab-content { padding-inline: 10px 6px !important; height: 28px !important; color: var(--fg) !important; }
       & .tab-label-container { opacity: 1 !important; align-items: flex-end !important; justify-content: center !important; min-width: 0 !important; }
       & .tab-label-container > .tab-label { max-width: 100%; width: fit-content !important; margin-inline: auto 0 !important; align-self: flex-end !important; }
@@ -205,6 +209,56 @@
         width: 10px; height: 10px; border-radius: 2px; background: var(--fg); opacity: .55;
       }
       & .tab-icon-image { width: 10px !important; height: 10px !important; opacity: .55 !important; }
+      /* Split View: Firefox wraps a pair in tab-split-view-wrapper. Drop its
+         native padding, margins, outline and hover fill so both panes stay
+         28px LCARS pills inside the fixed-height tab row. */
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper {
+        --split-view-padding-block: 0px;
+        --split-view-tab-padding-inline: 0px;
+        min-width: 156px !important;
+        max-width: 308px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 4px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+      /* Inactive pair: steel pills joined by a centered core divider. */
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper:not([hasactivetab]) {
+        background: linear-gradient(var(--core) 0 0) center / 1px calc(100% - 8px) no-repeat !important;
+      }
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab {
+        --tab-min-height: 28px !important;
+        --tab-collapsed-background-width: 28px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: 28px !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab > .tab-stack { padding: 0 !important; border: 0 !important; }
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab .tab-background {
+        height: 28px !important;
+        min-height: 28px !important;
+        margin: 0 !important;
+      }
+      & #tabbrowser-tabs #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab .tab-label-container { height: 28px !important; }
+      /* Restate Firefox's collapsed tab-group hiding: the wrapper max-width
+         above is user-origin !important and otherwise outranks it. */
+      & tab-group[collapsed] > tab-split-view-wrapper:not([hasactivetab]) {
+        min-width: 0 !important;
+        max-width: 0 !important;
+        min-height: 0 !important;
+        max-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        overflow: hidden !important;
+      }
       /* Firefox switches between these two plus buttons on tab overflow. */
       & :is(#tabs-newtab-button, #new-tab-button) {
         width: 36px !important;
@@ -499,8 +553,10 @@
         padding-block: 0 !important;
         color: var(--fg) !important;
       }
-      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:hover { --pill: var(--core); --fg: black; }
-      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:is([selected], [visuallyselected]) { --pill: var(--peach); --fg: black; }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:hover:not([selected], [visuallyselected], [multiselected]) { --pill: var(--core); --fg: black; }
+      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:is([selected], [visuallyselected], [multiselected]) { --pill: var(--peach); --fg: black; }
+      /* Open Split View: both panes read as the active tab. */
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab { --pill: var(--peach); --fg: black; }
       & #tabbrowser-tabs[orient="vertical"] .tab-background {
         background: var(--pill) !important;
         min-height: 28px !important;
@@ -512,7 +568,8 @@
       }
       /* Keep the launcher's edge bar visible beside expanded pills. */
       & #tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab:not([pinned]) .tab-background { margin-inline: 0 6px !important; }
-      & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]):is(:first-child, [first-visible-tab]) .tab-background { border-radius: 14px 0 0 14px !important; }
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox > .tabbrowser-tab:not([pinned]):is(:first-child, [first-visible-tab]) .tab-background { border-radius: 14px 0 0 14px !important; }
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox > tab-split-view-wrapper:is(:first-child, [first-visible-tab]) > .tabbrowser-tab:first-child .tab-background { border-radius: 14px 0 0 14px !important; }
       & #tabbrowser-tabs[orient="vertical"] .tab-content {
         height: 28px !important;
         padding-inline: 10px 6px !important;
@@ -537,12 +594,70 @@
       }
       & #tabbrowser-tabs[orient="vertical"] .tab-icon-image { width: 10px !important; height: 10px !important; opacity: .55 !important; }
 
+      /* Split View: strip the native wrapper's padding, outline, hover fill
+         and per-pane inset so each pane is a 28px pill in both launcher
+         states. Expanded: side by side inside one regular pill row, stopping
+         at the 6px edge bar. Collapsed: two 28px chips stacked in the same
+         column as a regular tab. */
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox tab-split-view-wrapper {
+        gap: 2px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab {
+        --tab-min-height: 28px !important;
+        --tab-collapsed-background-width: 28px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: 28px !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab > .tab-stack { padding: 0 !important; border: 0 !important; }
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab .tab-background {
+        height: 28px !important;
+        min-height: 28px !important;
+        margin: 0 !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"] #tabbrowser-arrowscrollbox tab-split-view-wrapper > .tabbrowser-tab .tab-label-container { height: 28px !important; }
+      & #tabbrowser-tabs[orient="vertical"][expanded] #tabbrowser-arrowscrollbox tab-split-view-wrapper {
+        width: auto !important;
+        margin: 0 6px 0 0 !important;
+      }
+      /* Inactive pair: steel pills joined by a centered core divider. */
+      & #tabbrowser-tabs[orient="vertical"][expanded] #tabbrowser-arrowscrollbox tab-split-view-wrapper:not([hasactivetab]) {
+        background: linear-gradient(var(--core) 0 0) center / 1px calc(100% - 8px) no-repeat !important;
+      }
+      @container vertical-tabs-container (max-width: 210px) {
+        & #tabbrowser-tabs[orient="vertical"][expanded] #tabbrowser-arrowscrollbox tab-split-view-wrapper:not([hasactivetab]) {
+          background: linear-gradient(var(--core) 0 0) center / calc(100% - 12px) 1px no-repeat !important;
+        }
+      }
+      &[sidebar-expand-on-hover] #tabbrowser-tabs[orient="vertical"][expanded] #tabbrowser-arrowscrollbox tab-split-view-wrapper:not([hasactivetab]) {
+        background: linear-gradient(var(--core) 0 0) center / calc(100% - 12px) 1px no-repeat !important;
+      }
+
       /* Collapsed launcher: icon chips only, labels stay in native tooltips. */
       & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-label-container { display: none !important; }
       & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-close-button { display: none !important; }
       & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-content { padding-inline: 0 !important; justify-content: center !important; }
       & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned]) .tab-icon-stack { margin-inline-end: 0 !important; }
       & #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-background { margin-inline: 9px !important; }
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) #tabbrowser-arrowscrollbox tab-split-view-wrapper {
+        width: 28px !important;
+        min-width: 28px !important;
+        max-width: 28px !important;
+        margin-inline: 9px !important;
+      }
+      & #tabbrowser-tabs[orient="vertical"]:not([expanded]) #tabbrowser-arrowscrollbox tab-split-view-wrapper:not([hasactivetab]) {
+        background: linear-gradient(var(--core) 0 0) center / calc(100% - 12px) 1px no-repeat !important;
+      }
 
       /* Pinned tabs: square steel chips. Firefox keeps the grid: five across
          when expanded, one column when collapsed. */

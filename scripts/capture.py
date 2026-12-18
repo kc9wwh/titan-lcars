@@ -409,6 +409,188 @@ def check_vertical(d, wait):
     set_vertical(True)
 
 
+def check_split_view(d, wait):
+    """Split View tabs: multiselect, active/inactive pairs, both layouts."""
+    def v(script, *args):
+        return chrome(d, script, *args)
+
+    def settle_chrome():
+        with d.context('chrome'):
+            settle(d)
+
+    def rect(selector):
+        return v("const e=document.querySelector(arguments[0]); if(!e) return null;"
+                 "const r=e.getBoundingClientRect(); return [r.x,r.y,r.width,r.height].map(Math.round)", selector)
+
+    def set_vertical(value):
+        v("Services.prefs.setBoolPref('sidebar.verticalTabs', arguments[0])", value)
+        want = 'vertical' if value else 'horizontal'
+        wait.until(lambda _: v("return document.getElementById('tabbrowser-tabs')?.getAttribute('orient')") == want)
+        settle_chrome()
+
+    def expanded():
+        return v("return document.getElementById('tabbrowser-tabs').hasAttribute('expanded')")
+
+    def toggle_launcher():
+        before = expanded()
+        v("return window.SidebarController.handleToolbarButtonClick()")
+        wait.until(lambda _: expanded() != before)
+        settle_chrome()
+
+    def screenshot(name):
+        with d.context('chrome'):
+            settle(d)
+            d.get_screenshot_as_file(str(OUT / name))
+
+    def ensure_tabs(count=4):
+        chrome(d, "while (gBrowser.tabs.length < arguments[0]) window.BrowserCommands.openTab();"
+                  "for (const t of [...gBrowser.tabs].slice(0, Math.max(0, gBrowser.tabs.length - arguments[0])))"
+                  "  gBrowser.removeTab(t, { animate: false });", count)
+        wait.until(lambda _: v("return gBrowser.tabs.length") == count)
+        wait.until(lambda _: v("return [...gBrowser.tabs].every(t=>t.hasAttribute('fadein'))"))
+
+    def pair_colors():
+        return v("return [...document.querySelectorAll('tab-split-view-wrapper .tab-background')]"
+                 ".map(b=>getComputedStyle(b).backgroundColor)")
+
+    def pair_boxes():
+        return v("return [...document.querySelectorAll('tab-split-view-wrapper .tab-background')].map(b=>{"
+                 "const r=b.getBoundingClientRect(); return [r.x,r.y,r.width,r.height].map(Math.round)})")
+
+    def open_pair(first_index, second_index):
+        v("""const ts=[...document.querySelectorAll('#tabbrowser-arrowscrollbox > .tabbrowser-tab')];
+          const a=ts[arguments[0]], b=ts[arguments[1]];
+          gBrowser.selectedTab=a; gBrowser.addToMultiSelectedTabs(b);
+          gBrowser.addTabSplitView([a, b], { insertBefore: a }); return [a===b];""",
+          first_index, second_index)
+        wait.until(lambda _: v("return document.querySelectorAll('tab-split-view-wrapper').length") == 1)
+        wait.until(lambda _: v("return document.querySelector('tab-split-view-wrapper')?.hasAttribute('hasactivetab')"))
+        settle_chrome()
+
+    def unsplit():
+        v("const w=document.querySelector('tab-split-view-wrapper');"
+          "if (w) w.tabs[0].splitview.unsplitTabs('menu_separate');")
+        wait.until(lambda _: v("return document.querySelectorAll('tab-split-view-wrapper').length") == 0)
+        settle_chrome()
+
+    def select_outside_pair():
+        v("const t=[...gBrowser.tabs].find(t=>!t.splitview); gBrowser.selectedTab=t;")
+        wait.until(lambda _: v("return !document.querySelector('tab-split-view-wrapper').hasAttribute('hasactivetab')"))
+        settle_chrome()
+
+    def select_pair_tab():
+        v("gBrowser.selectedTab=document.querySelector('tab-split-view-wrapper').tabs[0]")
+        wait.until(lambda _: v("return document.querySelector('tab-split-view-wrapper').hasAttribute('hasactivetab')"))
+        settle_chrome()
+
+    PEACH = 'rgb(255, 151, 123)'
+    STEEL = 'rgb(82, 89, 110)'
+    d.set_window_size(1040, 820)
+    v("Services.prefs.setStringPref('sidebar.visibility', 'always-show')")
+    set_vertical(True)
+    if not expanded():
+        toggle_launcher()
+    ensure_tabs()
+
+    # Vertical expanded: side-by-side panes in one regular pill row.
+    open_pair(0, 1)
+    assert pair_colors() == [PEACH, PEACH], pair_colors()
+    wrapper = rect('tab-split-view-wrapper')
+    boxes = pair_boxes()
+    assert wrapper[2:] == [231, 28], wrapper
+    assert all(box[3] == 28 for box in boxes), boxes
+    assert boxes[1][0] == boxes[0][0] + boxes[0][2] + 2, boxes
+    assert v("return getComputedStyle(document.querySelector('tab-split-view-wrapper')).outlineStyle") == 'none'
+    assert v("return getComputedStyle(document.querySelector('tab-split-view-wrapper .tab-background')).borderRadius") == '14px 0px 0px 14px'
+    screenshot('split-view-vertical-glass.png')
+
+    # Inactive pair: steel pills joined by the core divider, not mistaken for active.
+    select_outside_pair()
+    assert pair_colors() == [STEEL, STEEL], pair_colors()
+    assert v("const c=getComputedStyle(document.querySelector('tab-split-view-wrapper'));"
+             "return c.backgroundImage.startsWith('linear-gradient')") is True
+    select_pair_tab()
+
+    # Collapsed: two 28px chips stacked in the same column as a regular tab.
+    toggle_launcher()
+    assert expanded() is False
+    normal = v("const b=document.querySelector('#tabbrowser-arrowscrollbox > .tabbrowser-tab .tab-background').getBoundingClientRect();"
+               "return [b.x,b.y,b.width,b.height].map(Math.round)")
+    wrapper = rect('tab-split-view-wrapper')
+    boxes = pair_boxes()
+    assert wrapper[0] == normal[0] and wrapper[2:] == [28, 58], (wrapper, normal)
+    assert all(box[2:] == [28, 28] for box in boxes), boxes
+    assert boxes[1][1] == boxes[0][1] + 28 + 2, boxes
+    assert pair_colors() == [PEACH, PEACH], pair_colors()
+    screenshot('split-view-collapsed-glass.png')
+    toggle_launcher()
+    unsplit()
+
+    # Horizontal: the second tab shows as selected as soon as it is multiselected.
+    set_vertical(False)
+    ensure_tabs()
+    v("const ts=[...document.querySelectorAll('#tabbrowser-arrowscrollbox > .tabbrowser-tab')];"
+      "const a=ts[1], b=ts[2]; gBrowser.selectedTab=a; gBrowser.addToMultiSelectedTabs(b);")
+    wait.until(lambda _: v("return document.querySelectorAll('#tabbrowser-arrowscrollbox > .tabbrowser-tab')[2].hasAttribute('multiselected')"))
+    settle_chrome()
+    selected_colors = v("const ts=[...document.querySelectorAll('#tabbrowser-arrowscrollbox > .tabbrowser-tab')];"
+                        "return [ts[1],ts[2]].map(t=>getComputedStyle(t.querySelector('.tab-background')).backgroundColor)")
+    assert selected_colors == [PEACH, PEACH], selected_colors
+    screenshot('split-view-multiselect-glass.png')
+
+    # Opening Split View keeps both 28px pills on the tab row, separated by 4px.
+    v("const ts=[...document.querySelectorAll('#tabbrowser-arrowscrollbox > .tabbrowser-tab')];"
+      "const a=ts[1], b=ts[2]; gBrowser.addTabSplitView([a, b], { insertBefore: a });")
+    wait.until(lambda _: v("return document.querySelectorAll('tab-split-view-wrapper').length") == 1)
+    wait.until(lambda _: v("return document.querySelector('tab-split-view-wrapper').hasAttribute('hasactivetab')"))
+    settle_chrome()
+    assert geometry(d)['#browser'] == [96, 112, 920, 668], geometry(d)['#browser']
+    wrapper = rect('tab-split-view-wrapper')
+    boxes = pair_boxes()
+    normal = v("const b=document.querySelector('#tabbrowser-arrowscrollbox > .tabbrowser-tab .tab-background').getBoundingClientRect();"
+               "return [b.x,b.y,b.width,b.height].map(Math.round)")
+    assert wrapper[2:] == [308, 28] and wrapper[1] == normal[1], (wrapper, normal)
+    assert all(box[3] == 28 and box[1] == normal[1] for box in boxes), boxes
+    assert boxes[1][0] == boxes[0][0] + boxes[0][2] + 4, boxes
+    assert pair_colors() == [PEACH, PEACH], pair_colors()
+    assert v("return [...document.querySelectorAll('tab-split-view-wrapper .tab-background')]"
+             ".map(b=>getComputedStyle(b).borderRadius)") == ['0px', '0px']
+    assert v("return getComputedStyle(document.querySelector('tab-split-view-wrapper')).outlineStyle") == 'none'
+    screenshot('split-view-horizontal-glass.png')
+
+    select_outside_pair()
+    assert pair_colors() == [STEEL, STEEL], pair_colors()
+    assert v("const c=getComputedStyle(document.querySelector('tab-split-view-wrapper'));"
+             "return c.backgroundImage.startsWith('linear-gradient')") is True
+    select_pair_tab()
+    unsplit()
+
+    # First-position pair rounds only its leading pane.
+    open_pair(0, 1)
+    assert v("return [...document.querySelectorAll('tab-split-view-wrapper .tab-background')]"
+             ".map(b=>getComputedStyle(b).borderRadius)") == ['14px 0px 0px 14px', '0px']
+    unsplit()
+
+    # A pair inside a tab group keeps the same 28px pills.
+    ensure_tabs()
+    v("gBrowser.addTabGroup([...document.querySelectorAll('#tabbrowser-arrowscrollbox > .tabbrowser-tab')].slice(-2),"
+      "{ label: 'Split', color: 'blue' })")
+    wait.until(lambda _: v("return document.querySelectorAll('tab-group').length") == 1)
+    v("const tg=document.querySelector('tab-group'); const ts=[...tg.querySelectorAll('.tabbrowser-tab')];"
+      "gBrowser.selectedTab=ts[0]; gBrowser.addToMultiSelectedTabs(ts[1]);"
+      "gBrowser.addTabSplitView(ts, { insertBefore: ts[0] });")
+    wait.until(lambda _: v("return document.querySelector('tab-split-view-wrapper')?.parentElement === document.querySelector('tab-group')"))
+    wait.until(lambda _: v("return document.querySelector('tab-split-view-wrapper')?.hasAttribute('hasactivetab')"))
+    settle_chrome()
+    assert pair_colors() == [PEACH, PEACH], pair_colors()
+    assert rect('tab-split-view-wrapper')[2:] == [308, 28], rect('tab-split-view-wrapper')
+    assert all(box[3] == 28 for box in pair_boxes()), pair_boxes()
+    unsplit()
+    v("gBrowser.removeTabGroup(gBrowser.tabGroups[0])")
+    wait.until(lambda _: v("return document.querySelectorAll('tab-group').length") == 0)
+    print('split view: multiselect highlight, active/inactive pair, vertical expanded/collapsed, horizontal and grouped pair passed')
+
+
 def run(d, frame):
     d.set_window_size(1040, 820)
     for part in ('theme', 'newtab'):
@@ -517,6 +699,7 @@ def run(d, frame):
         d.switch_to.window(original)
     if frame:
         check_vertical(d, wait)
+        check_split_view(d, wait)
 
 
 if __name__ == '__main__':
