@@ -5,6 +5,7 @@ import shlex
 import signal
 import socket
 import subprocess
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -18,6 +19,23 @@ from selenium.webdriver.support.ui import WebDriverWait
 from dev import DEFAULT_FIREFOX, ROOT
 
 
+def wait_ready(process, log, timeout=30):
+    # Let the launcher finish installing temporary add-ons and opening the
+    # dashboard over its debugger socket before Marionette creates a WebDriver
+    # session; doing both during startup races on slow hosts and can drop the
+    # Marionette connection ("Failed to decode response from marionette").
+    deadline = time.monotonic() + timeout
+    while True:
+        text = log.read_text(encoding="utf-8", errors="replace")
+        if "Titan is ready." in text:
+            return
+        if process.poll() is not None:
+            raise RuntimeError(f"dev launcher exited before it was ready (status {process.returncode}).")
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"dev launcher did not become ready within {timeout}s.")
+        time.sleep(0.1)
+
+
 def check_launch(home, profile, port, firefox, env, run):
     log = home / f"run-{run}.log"
     service_log = home / f"geckodriver-{run}.log"
@@ -27,6 +45,7 @@ def check_launch(home, profile, port, firefox, env, run):
     driver = None
     service_output = service_log.open("wb")
     try:
+        wait_ready(process, log)
         opts = webdriver.FirefoxOptions()
         opts.binary_location = firefox
         driver = webdriver.Firefox(options=opts, service=Service(

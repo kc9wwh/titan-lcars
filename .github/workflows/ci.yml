@@ -47,6 +47,9 @@ jobs:
           shellcheck scripts/*.sh scripts/*.command
           python3 -c "import ast, glob; [ast.parse(open(f).read(), f) for f in sorted(glob.glob('scripts/*.py') + glob.glob('tests/*.py'))]"
 
+      - name: Dashboard unit tests (node:test)
+        run: node --test tests/*.test.js
+
       - name: No tracked junk or personal paths
         run: |
           if git ls-files | grep -E '(^|/)(\.DS_Store|__pycache__/)'; then

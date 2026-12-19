@@ -1,12 +1,12 @@
 (() => {
   'use strict';
+  const H = window.TitanHelpers;
   const byId = id => document.getElementById(id);
   const image = byId('wallpaper');
   const picker = byId('photo');
   const choose = byId('choose');
   const restore = byId('restore');
   const status = byId('wallpaper-status');
-  const defaults = { opacity: 70, blur: 6 };
   const keys = ['photo', 'opacity', 'blur'];
   const controls = [choose, restore, byId('opacity'), byId('blur')];
   const storage = browser.storage.local;
@@ -18,10 +18,9 @@
       document.body.classList.toggle('custom-wallpaper', custom);
       return;
     }
-    const slider = byId(key);
-    slider.value = Number.isFinite(value) ? value : defaults[key];
-    const n = slider.valueAsNumber;
-    const unit = key === 'blur' ? 'px' : '%';
+    const n = H.normalizeSetting(key, value);
+    byId(key).value = n;
+    const unit = H.wallpaperUnit(key);
     byId(key + '-value').value = n + unit;
     document.documentElement.style.setProperty('--' + key, n + unit);
   }
@@ -34,17 +33,15 @@
   // A still, bounded-size copy keeps the dashboard independent of the file
   // path. Drawing to canvas also strips location and other photo metadata.
   async function prepare(file) {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      throw new Error('Choose a JPG, PNG or WebP image.');
-    }
-    if (file.size > 25 * 1024 * 1024) throw new Error('Choose an image under 25 MB.');
+    const fileError = H.wallpaperFileError(file.type, file.size);
+    if (fileError) throw new Error(fileError);
     const bitmap = await createImageBitmap(file).catch(() => null);
     if (!bitmap) throw new Error('Could not read this image. Try another file.');
     const canvas = document.createElement('canvas');
     try {
-      const scale = Math.min(1, 3200 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const fitted = H.fitWallpaper(bitmap.width, bitmap.height);
+      canvas.width = fitted.width;
+      canvas.height = fitted.height;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#101725';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -77,7 +74,7 @@
     }
   }
 
-  for (const key of Object.keys(defaults)) {
+  for (const key of ['opacity', 'blur']) {
     const slider = byId(key);
     slider.addEventListener('input', () => {
       status.textContent = '';
