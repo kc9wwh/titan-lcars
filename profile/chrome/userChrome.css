@@ -20,7 +20,33 @@
     --toolbox-background-color-inactive: transparent !important;
     /* Match the dashboard's edge, not a transparent window onto the desktop. */
     --titan-glass: #101725;
+    color-scheme: dark !important;
     background: var(--titan-glass) !important;
+    /* Pin Titan's light-on-dark chrome tokens so the dark LCARS frame stays
+       legible even under Firefox's light theme or a dynamic-theme add-on. */
+    --lwt-text-color: #D2D5DF !important;
+    --toolbar-text-color: var(--star) !important;
+    --toolbar-color: var(--star) !important;
+    --toolbarbutton-icon-fill: var(--star) !important;
+    --toolbarbutton-icon-fill-attention: var(--peach) !important;
+    --toolbarbutton-background-color-hover: var(--core) !important;
+    --toolbarbutton-background-color-active: var(--blue) !important;
+    --toolbar-field-background-color: var(--ink) !important;
+    --toolbar-field-text-color: #D2D5DF !important;
+    --toolbar-field-color: #D2D5DF !important;
+    --toolbar-field-border-color: #2F3749 !important;
+    --toolbar-field-background-color-focus: var(--ink) !important;
+    --toolbar-field-text-color-focus: var(--star) !important;
+    --toolbar-field-focus-background-color: var(--ink) !important;
+    --toolbar-field-focus-color: var(--star) !important;
+    --toolbar-field-border-color-focus: var(--peach) !important;
+    --lwt-toolbar-field-highlight: var(--peach) !important;
+    --lwt-toolbar-field-highlight-text: black !important;
+    --urlbarview-background-color-selected: var(--peach) !important;
+    --urlbarview-text-color-selected: black !important;
+    --sidebar-background-color: var(--ink) !important;
+    --sidebar-text-color: #D2D5DF !important;
+    --sidebar-border-color: var(--steel) !important;
 
     /* P0: real Firefox controls. Keep tabs, nav and bookmarks in normal flow. */
     & #navigator-toolbox, & #TabsToolbar, & #nav-bar, & #PersonalToolbar {
@@ -370,6 +396,15 @@
         & > body { --rail-art: none; }
       }
       & #sidebar-container { background-color: var(--ink) !important; color: var(--star) !important; }
+      & sidebar-main {
+        background-color: transparent !important;
+        --sidebar-background-color: var(--ink) !important;
+        --sidebar-text-color: var(--star) !important;
+        --toolbarbutton-icon-fill: var(--star) !important;
+        --button-icon-fill: var(--star) !important;
+        --button-background-color-hover: var(--core) !important;
+        --button-background-color-active: var(--peach) !important;
+      }
     }
 
     /* Vertical tabs: the native launcher and tab strip replace the tab row.

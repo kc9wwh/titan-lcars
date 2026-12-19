@@ -1,9 +1,11 @@
 """Headless Firefox visual checks. No desktop APIs or existing profiles."""
 import io
+import json
 import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.firefox.service import Service
@@ -591,6 +593,114 @@ def check_split_view(d, wait):
     print('split view: multiselect highlight, active/inactive pair, vertical expanded/collapsed, horizontal and grouped pair passed')
 
 
+def check_light_theme_contrast(d, wait):
+    v = lambda script, *args: chrome(d, script, *args)
+
+    def settle_chrome():
+        with d.context('chrome'):
+            settle(d)
+
+    v("Services.prefs.setBoolPref('sidebar.verticalTabs', false)")
+    wait.until(lambda _: v("return document.getElementById('tabbrowser-tabs')?.getAttribute('orient')") == 'horizontal')
+    v("window.setToolbarVisibility(document.getElementById('PersonalToolbar'), 'always', true, false)")
+    wait.until(lambda _: geometry(d)['#PersonalToolbar'][3] > 0)
+    v("Services.prefs.setBoolPref('sidebar.revamp', true);"
+      "Services.prefs.setBoolPref('sidebar.position_start', false);"
+      "Services.prefs.setStringPref('sidebar.visibility', 'always-show');"
+      "window.SidebarController.updateUIState({launcherVisible: true});")
+
+    light_manifest = {
+        'manifest_version': 2,
+        'name': 'Titan Test Light Theme',
+        'version': '1.0',
+        'browser_specific_settings': {
+            'gecko': {'id': 'titan-test-light@roskos.me'}
+        },
+        'theme': {
+            'colors': {
+                'frame': '#ffffff',
+                'tab_background_text': '#15141a',
+                'toolbar': '#ffffff',
+                'toolbar_text': '#15141a',
+                'bookmark_text': '#15141a',
+                'icons': '#15141a',
+                'toolbar_field': '#f0f0f4',
+                'toolbar_field_text': '#15141a',
+                'toolbar_field_focus': '#ffffff',
+                'toolbar_field_text_focus': '#15141a',
+                'sidebar': '#ffffff',
+                'sidebar_text': '#15141a',
+            },
+            'properties': {'color_scheme': 'light'},
+        },
+    }
+    try:
+        with TemporaryDirectory(prefix='titan-light-') as folder:
+            xpi = Path(folder) / 'light-theme.xpi'
+            with ZipFile(xpi, 'w') as zf:
+                zf.writestr('manifest.json', json.dumps(light_manifest))
+            d.install_web_extension(str(xpi), permanent=False)
+            wait.until(lambda _: v("return Services.prefs.getStringPref('extensions.activeThemeID','')") == 'titan-test-light@roskos.me')
+            wait.until(lambda _: v(
+                "const sm=document.querySelector('sidebar-main');"
+                "return !!sm?.shadowRoot?.querySelector('moz-button')?.shadowRoot?.querySelector('img');"
+            ))
+            settle_chrome()
+            colors = v("""
+                const cs = el => el ? getComputedStyle(el) : null;
+                const sm = document.querySelector('sidebar-main');
+                const smImg = sm?.shadowRoot?.querySelector('moz-button')?.shadowRoot?.querySelector('img');
+                const ub = document.querySelector('#urlbar');
+                const wasOpen = ub.hasAttribute('open');
+                let ubOpenBg = null, ubOpenColor = null;
+                try {
+                  ub.setAttribute('open', 'true');
+                  ubOpenBg = cs(ub.querySelector('.urlbar-background'))?.backgroundColor;
+                  ubOpenColor = cs(ub)?.color;
+                } finally {
+                  if (!wasOpen) ub.removeAttribute('open');
+                }
+                return {
+                  alltabs: cs(document.querySelector('#alltabs-button .toolbarbutton-icon'))?.fill,
+                  sidebarBtn: cs(document.querySelector('#sidebar-button .toolbarbutton-icon'))?.fill,
+                  bookmark: cs(document.querySelector('#PersonalToolbar toolbarbutton .toolbarbutton-icon'))?.fill,
+                  trust: cs(document.querySelector('#trust-icon'))?.fill,
+                  star: cs(document.querySelector('#star-button'))?.fill,
+                  ubOpenBg,
+                  ubOpenColor,
+                  back: cs(document.querySelector('#back-button .toolbarbutton-icon'))?.fill,
+                  menu: cs(document.querySelector('#PanelUI-menu-button .toolbarbutton-icon'))?.fill,
+                  newtab: cs(document.querySelector('#tabs-newtab-button .toolbarbutton-icon'))?.fill,
+                  sidebarMainImg: smImg ? cs(smImg).fill : null,
+                };
+            """)
+        star = 'rgb(243, 244, 247)'
+        silver = 'rgb(210, 213, 223)'
+        ink = 'rgb(23, 27, 36)'
+        black = 'rgb(0, 0, 0)'
+        expected = {
+            'alltabs': star,
+            'sidebarBtn': star,
+            'bookmark': star,
+            'trust': silver,
+            'star': silver,
+            'ubOpenBg': ink,
+            'ubOpenColor': star,
+            'back': black,
+            'menu': black,
+            'newtab': black,
+            'sidebarMainImg': star,
+        }
+        assert colors == expected, f'light theme contrast mismatch: {colors!r} != {expected!r}'
+    finally:
+        v("window.setToolbarVisibility(document.getElementById('PersonalToolbar'), 'never', true, false);"
+          "Services.prefs.setBoolPref('sidebar.position_start', true);")
+        d.install_web_extension(str(ROOT / 'dist/titan-lcars-theme.xpi'), permanent=False)
+        wait.until(lambda _: v("return Services.prefs.getStringPref('extensions.activeThemeID','')") == 'titan-lcars-theme@roskos.me')
+        settle_chrome()
+    print('light theme contrast: toolbar, urlbar, bookmarks and sidebar-main passed')
+
+
 def run(d, frame):
     d.set_window_size(1040, 820)
     for part in ('theme', 'newtab'):
@@ -700,6 +810,7 @@ def run(d, frame):
     if frame:
         check_vertical(d, wait)
         check_split_view(d, wait)
+        check_light_theme_contrast(d, wait)
 
 
 if __name__ == '__main__':
