@@ -1,25 +1,7 @@
 /* Titan LCARS new tab page. Local only. */
 (function () {
   'use strict';
-
-  const DEFAULT_SHORTCUTS = [
-    { label: 'Mail', url: 'https://mail.google.com' },
-    { label: 'Calendar', url: 'https://calendar.google.com' },
-    { label: 'Drive', url: 'https://drive.google.com' },
-    { label: 'Issues', url: 'https://github.com/fleetdm/fleet/issues' },
-    { label: 'Docs', url: 'https://docs.google.com' },
-    { label: 'Chat', url: 'https://chat.google.com' }
-  ];
-
-  function webURL(str) {
-    const explicit = /^https?:\/\//i.test(str);
-    if (!explicit && !/^(?:localhost|\[[\da-f:]+\]|[\w-]+(?:\.[\w-]+)+)(?::\d+)?(?:[/?#]|$)/i.test(str)) return null;
-    try {
-      return new URL(explicit ? str : 'https://' + str).href;
-    } catch {
-      return null;
-    }
-  }
+  const H = window.TitanHelpers;
 
   function updateClock() {
     const now = new Date();
@@ -48,7 +30,7 @@
       list = null;
     }
     if (!Array.isArray(list) || list.length === 0) {
-      list = DEFAULT_SHORTCUTS;
+      list = H.defaultShortcuts();
       try {
         await browser.storage.local.set({ shortcuts: list });
       } catch (e) { /* ignore */ }
@@ -56,9 +38,9 @@
     const grid = document.getElementById('shortcuts-grid');
     if (!grid) return;
     grid.replaceChildren();
-    list.slice(0, 6).forEach(item => {
+    H.resolveShortcuts(list).forEach(item => {
       const a = document.createElement('a');
-      const url = webURL(item.url || '');
+      const url = H.webURL(item.url || '');
       if (url) a.href = url;
       else a.setAttribute('aria-disabled', 'true');
       a.textContent = item.label || 'Link';
@@ -97,7 +79,7 @@
       ev.preventDefault();
       const query = input.value.trim();
       if (!query) return;
-      const url = webURL(query);
+      const url = H.webURL(query);
       if (url) {
         location.assign(url);
       } else {

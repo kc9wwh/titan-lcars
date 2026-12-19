@@ -72,7 +72,9 @@ jobs:
         run: python3 tests/check_artifacts.py
 
       - name: Unit and check tests
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          node --test tests/*.test.js
 
       - name: Read browser pin
         id: pin

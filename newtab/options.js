@@ -1,13 +1,6 @@
 (function () {
   'use strict';
-  const DEFAULT_SHORTCUTS = [
-    { label: 'Mail', url: 'https://mail.google.com' },
-    { label: 'Calendar', url: 'https://calendar.google.com' },
-    { label: 'Drive', url: 'https://drive.google.com' },
-    { label: 'Issues', url: 'https://github.com/fleetdm/fleet/issues' },
-    { label: 'Docs', url: 'https://docs.google.com' },
-    { label: 'Chat', url: 'https://chat.google.com' }
-  ];
+  const H = window.TitanHelpers;
 
   function escapeAttr(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
@@ -38,7 +31,7 @@
     reset.dataset.reset = String(index);
     reset.textContent = 'Reset';
     reset.addEventListener('click', () => {
-      const def = DEFAULT_SHORTCUTS[index] || { label: '', url: '' };
+      const def = H.defaultShortcuts()[index] || { label: '', url: '' };
       label.value = def.label;
       url.value = def.url;
     });
@@ -53,13 +46,13 @@
     let list;
     try {
       const stored = await browser.storage.local.get('shortcuts');
-      list = Array.isArray(stored.shortcuts) && stored.shortcuts.length ? stored.shortcuts : DEFAULT_SHORTCUTS;
+      list = stored.shortcuts;
     } catch (e) {
-      list = DEFAULT_SHORTCUTS;
+      list = null;
     }
     const rows = document.getElementById('rows');
     rows.innerHTML = '';
-    list.slice(0, 6).forEach((item, i) => rows.appendChild(makeRow(item, i)));
+    H.resolveShortcuts(list).forEach((item, i) => rows.appendChild(makeRow(item, i)));
   }
 
   document.getElementById('shortcuts-form').addEventListener('submit', async (ev) => {
