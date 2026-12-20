@@ -139,17 +139,19 @@ def check_calendar(d, wait):
     assert 'NO CALENDAR LINKED' in element('agenda').text
     assert element('calendar-trigger').text == 'CONNECT'
     # Inject cache relative to now: now / allday / next / later / tomorrow.
-    d.execute_script('''const now=Date.now(), startOfToday=new Date();
+    d.execute_script('''const now=Date.now(), startOfToday=new Date(now);
         startOfToday.setHours(0,0,0,0);
+        const endOfToday=startOfToday.getTime()+86400000;
+        const nextStart=Math.min(now+3600000,endOfToday-30000);
         const ev=(title,sm,em,allDay,url)=>({uid:title,title,startMs:sm,endMs:em,allDay,location:'',url,calName:'Test Cal',feedId:'cal1'});
         browser.storage.local.set({
           calendarFeeds:[{id:'cal1',name:'Test Cal',url:'https://calendar.example.test/secret/basic.ics',enabled:true}],
           calendarSettings:{horizonDays:7,maxEvents:8,timeFormat:'24h',hideWhenUnlinked:false},
           calendarCache:{version:1,updatedAt:now,dayKey:'',feeds:{cal1:{fetchedAt:now,etag:null,lastModified:null,calName:'Test Cal',error:null,events:[
             ev('Now Event',now-3600000,now+3600000,false,'https://meet.example.test/x'),
-            ev('All Day Event',startOfToday.getTime(),startOfToday.getTime()+86400000,true,null),
-            ev('Next Event',now+3600000,now+7200000,false,null),
-            ev('Tomorrow Event',now+86400000,now+90000000,false,null)
+            ev('All Day Event',startOfToday.getTime(),endOfToday,true,null),
+            ev('Next Event',nextStart,nextStart+3600000,false,null),
+            ev('Tomorrow Event',endOfToday+3600000,endOfToday+7200000,false,null)
           ]}}}
         });''')
     wait.until(lambda _: 'NOW EVENT' in element('agenda').text)
@@ -179,15 +181,17 @@ def check_calendar(d, wait):
     # us pick which macOS calendars appear in the Agenda.
     assert d.execute_async_script('const done=arguments[0]; browser.runtime.getPlatformInfo().then(p=>done(p.os))') == 'mac'
     d.execute_script('''const now=Date.now(), d=new Date(now);
+        const startOfToday=new Date(now); startOfToday.setHours(0,0,0,0);
+        const endOfToday=startOfToday.getTime()+86400000;
         const dayKey=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
         browser.storage.local.set({appleCalendar:{enabled:true,selectedIds:null,
           calendars:[{id:'acal1',title:'Personal',source:'iCloud',color:'#70778F'},
                      {id:'acal2',title:'Work',source:'Google',color:'#2A7193'}],
           fetchedAt:now,dayKey,error:null,errorCode:null,
           events:[
-            {uid:'ae1',title:'Apple Event',startMs:now+86400000+3600000,endMs:now+86400000+7200000,
+            {uid:'ae1',title:'Apple Event',startMs:endOfToday+7200000,endMs:endOfToday+10800000,
               allDay:false,location:'',url:null,calName:'Personal',calendarId:'acal1',feedId:'apple:acal1'},
-            {uid:'ae2',title:'Work Event',startMs:now+86400000+7200000,endMs:now+86400000+10800000,
+            {uid:'ae2',title:'Work Event',startMs:endOfToday+10800000,endMs:endOfToday+14400000,
               allDay:false,location:'',url:null,calName:'Work',calendarId:'acal2',feedId:'apple:acal2'}
           ]}});''')
     wait.until(lambda _: 'APPLE EVENT' in element('agenda').text and 'WORK EVENT' in element('agenda').text)
@@ -204,8 +208,8 @@ def check_calendar(d, wait):
         d.set_window_size(width + 120, 820)
         wait.until(lambda _: d.execute_script('return innerWidth') == width)
         settle(d)
-        sw, iw = d.execute_script('return [document.documentElement.scrollWidth, innerWidth]')
-        assert sw == iw, (width, sw, iw)
+        sw, cw = d.execute_script('return [document.documentElement.scrollWidth, document.documentElement.clientWidth]')
+        assert sw == cw, (width, sw, cw)
     # Options page calendar controls; the Apple calendar picker lives here.
     d.get(d.current_url.replace('newtab.html', 'options.html'))
     wait.until(lambda _: d.execute_script("return document.querySelector('#calendar-horizon')?.value") == '7')
@@ -220,6 +224,7 @@ def check_calendar(d, wait):
     d.execute_script("browser.storage.local.remove(['calendarFeeds','calendarSettings','calendarCache','appleCalendar'])")
     d.refresh()
     wait.until(lambda _: 'NO CALENDAR LINKED' in element('agenda').text)
+    d.set_window_size(1040, 820)
     print('calendar: unlinked, injected now/allday/next/later, popover validation, Escape, overflow, Apple section, options, reset passed')
 
 
