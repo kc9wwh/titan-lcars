@@ -52,5 +52,12 @@ This is a CSS glass effect, not desktop transparency. The image appears only ins
 * `storage` saves the wallpaper, appearance settings and six editable shortcuts locally: Mail, Calendar, Drive, Issues, Docs and Chat. Edit them in extension Preferences.
 * `downloads` counts entries returned by Firefox download history, not just active transfers.
 * `management` counts enabled extensions, including this dashboard. Neither extension details nor downloads are stored.
+* `nativeMessaging` is **optional** and requested only when you click **Connect Apple Calendar** on macOS. It talks to the local Titan Calendar Bridge (Calendar.app via EventKit); on other systems it is never requested. Remove the bridge with `./scripts/install-calendar-bridge.sh --uninstall`.
 
-Counting tabs in the current window via `tabs.query` needs no `tabs` permission. The dashboard loads only local assets. Searches and link navigation happen on user action. The agenda is intentionally unlinked.
+Counting tabs in the current window via `tabs.query` needs no `tabs` permission. The dashboard loads only local assets. Searches and link navigation happen on user action.
+
+## Calendar (Agenda)
+
+**Connect** beside Agenda (or Preferences → Calendar Integration) adds a read-only ICS/WebCal feed — up to five, fetched directly, cookies omitted, cached locally for 8 days. Adding a feed asks Firefox for that host only (`https://<host>/*`); removing the last feed on a host revokes it. Recurring events (RRULE/EXDATE/RDATE/`RECURRENCE-ID`), all-day events, and IANA/Windows time zones are expanded locally. With no feed linked, no network permission is granted and no request is made.
+
+**Apple Calendar (macOS only):** the dashboard also offers a one-click **Connect Apple Calendar** option that reads macOS Calendar.app via EventKit — covering iCloud, Google/Workspace, Exchange, and CalDAV accounts locally without an ICS URL. On other operating systems this section stays hidden and the optional `nativeMessaging` permission is never requested; ICS feeds remain the cross-platform path. Install the small bridge with `./scripts/install-calendar-bridge.sh` (or double-click `Install Titan Calendar Bridge.command` from `titan-lcars-frame.zip`) — it compiles a tiny `LSUIElement` `.app`, registers a socket-activated LaunchAgent, and triggers the one-time Calendar permission prompt. Uninstall with `./scripts/install-calendar-bridge.sh --uninstall`. Nothing leaves the Mac.

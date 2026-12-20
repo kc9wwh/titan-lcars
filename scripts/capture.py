@@ -130,6 +130,104 @@ def check_wallpaper(d, wait):
     print('wallpaper: invalid input, resize, opacity, blur, reload, cross-tab, reset and Escape passed')
 
 
+def check_calendar(d, wait):
+    from selenium.webdriver.common.keys import Keys
+    def element(name):
+        return d.find_element('id', name)
+    # Default unlinked state.
+    wait.until(lambda _: element('agenda-label').is_displayed())
+    assert 'NO CALENDAR LINKED' in element('agenda').text
+    assert element('calendar-trigger').text == 'CONNECT'
+    # Inject cache relative to now: now / allday / next / later / tomorrow.
+    d.execute_script('''const now=Date.now(), startOfToday=new Date(now);
+        startOfToday.setHours(0,0,0,0);
+        const endOfToday=startOfToday.getTime()+86400000;
+        const nextStart=Math.min(now+3600000,endOfToday-30000);
+        const ev=(title,sm,em,allDay,url)=>({uid:title,title,startMs:sm,endMs:em,allDay,location:'',url,calName:'Test Cal',feedId:'cal1'});
+        browser.storage.local.set({
+          calendarFeeds:[{id:'cal1',name:'Test Cal',url:'https://calendar.example.test/secret/basic.ics',enabled:true}],
+          calendarSettings:{horizonDays:7,maxEvents:8,timeFormat:'24h',hideWhenUnlinked:false},
+          calendarCache:{version:1,updatedAt:now,dayKey:'',feeds:{cal1:{fetchedAt:now,etag:null,lastModified:null,calName:'Test Cal',error:null,events:[
+            ev('Now Event',now-3600000,now+3600000,false,'https://meet.example.test/x'),
+            ev('All Day Event',startOfToday.getTime(),endOfToday,true,null),
+            ev('Next Event',nextStart,nextStart+3600000,false,null),
+            ev('Tomorrow Event',endOfToday+3600000,endOfToday+7200000,false,null)
+          ]}}}
+        });''')
+    wait.until(lambda _: 'NOW EVENT' in element('agenda').text)
+    classes = d.execute_script("return [...document.querySelectorAll('#agenda .agenda-item')].map(r=>r.querySelector('.pill').className)")
+    assert classes == ['pill pill-now', 'pill pill-allday', 'pill pill-next', 'pill pill-later'], classes
+    assert d.execute_script("return document.querySelector('#agenda .agenda-item a')?.href") == 'https://meet.example.test/x'
+    assert 'TOMORROW' in element('agenda').text
+    assert element('calendar-trigger').text == 'CALENDARS'
+    # Popover opens, invalid URL reports, Escape dismisses.
+    element('calendar-trigger').click()
+    wait.until(lambda _: element('calendar-panel').is_displayed())
+    # Popover sits next to the Agenda trigger, not across the screen.
+    assert d.execute_script('''const t=document.getElementById('calendar-trigger').getBoundingClientRect(),
+        p=document.getElementById('calendar-panel').getBoundingClientRect();
+        return [p.right <= t.right + 2, p.top >= t.bottom - 2, p.left >= 0, p.right <= innerWidth]''') == [True, True, True, True]
+    element('calendar-url').send_keys('http://calendar.example.test/a.ics')
+    element('calendar-add-form').submit()
+    wait.until(lambda _: 'HTTPS' in d.execute_script("return document.getElementById('calendar-status').textContent"))
+    element('calendar-panel').find_element('css selector', 'header button').send_keys(Keys.ESCAPE)
+    wait.until(lambda _: not element('calendar-panel').is_displayed())
+    # One click opens, the next closes.
+    element('calendar-trigger').click()
+    wait.until(lambda _: element('calendar-panel').is_displayed())
+    element('calendar-trigger').click()
+    wait.until(lambda _: not element('calendar-panel').is_displayed())
+    # Apple Calendar section (macOS only) is visible, merges events, and lets
+    # us pick which macOS calendars appear in the Agenda.
+    assert d.execute_async_script('const done=arguments[0]; browser.runtime.getPlatformInfo().then(p=>done(p.os))') == 'mac'
+    d.execute_script('''const now=Date.now(), d=new Date(now);
+        const startOfToday=new Date(now); startOfToday.setHours(0,0,0,0);
+        const endOfToday=startOfToday.getTime()+86400000;
+        const dayKey=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        browser.storage.local.set({appleCalendar:{enabled:true,selectedIds:null,
+          calendars:[{id:'acal1',title:'Personal',source:'iCloud',color:'#70778F'},
+                     {id:'acal2',title:'Work',source:'Google',color:'#2A7193'}],
+          fetchedAt:now,dayKey,error:null,errorCode:null,
+          events:[
+            {uid:'ae1',title:'Apple Event',startMs:endOfToday+7200000,endMs:endOfToday+10800000,
+              allDay:false,location:'',url:null,calName:'Personal',calendarId:'acal1',feedId:'apple:acal1'},
+            {uid:'ae2',title:'Work Event',startMs:endOfToday+10800000,endMs:endOfToday+14400000,
+              allDay:false,location:'',url:null,calName:'Work',calendarId:'acal2',feedId:'apple:acal2'}
+          ]}});''')
+    wait.until(lambda _: 'APPLE EVENT' in element('agenda').text and 'WORK EVENT' in element('agenda').text)
+    element('calendar-trigger').click()
+    wait.until(lambda _: element('apple-calendar-section').is_displayed())
+    assert 'CONNECTED' in element('apple-calendar-section').text.upper()
+    # The popover links to Preferences instead of listing every calendar.
+    assert not d.find_elements('css selector', '#apple-calendar-section .apple-calendar-list input[type=checkbox]')
+    assert d.execute_script("return [...document.querySelectorAll('#apple-calendar-section button')].some(b=>b.textContent.includes('Choose calendars'))")
+    element('calendar-panel').find_element('css selector', 'header button').send_keys(Keys.ESCAPE)
+    wait.until(lambda _: not element('calendar-panel').is_displayed())
+    # No horizontal overflow at narrow and wide widths.
+    for width in (560, 1280):
+        d.set_window_size(width + 120, 820)
+        wait.until(lambda _: d.execute_script('return innerWidth') == width)
+        settle(d)
+        sw, cw = d.execute_script('return [document.documentElement.scrollWidth, document.documentElement.clientWidth]')
+        assert sw == cw, (width, sw, cw)
+    # Options page calendar controls; the Apple calendar picker lives here.
+    d.get(d.current_url.replace('newtab.html', 'options.html'))
+    wait.until(lambda _: d.execute_script("return document.querySelector('#calendar-horizon')?.value") == '7')
+    wait.until(lambda _: d.execute_script("return !document.getElementById('apple-calendar-section').hidden && document.getElementById('apple-calendar-section').textContent.includes('Personal')"))
+    boxes = d.find_elements('css selector', '#apple-calendar-section .apple-calendar-list input[type=checkbox]')
+    assert len(boxes) == 2, len(boxes)
+    boxes[0].click()  # hide Personal
+    wait.until(lambda _: d.execute_async_script('''const done=arguments[0];
+        browser.storage.local.get('appleCalendar').then(s=>done(JSON.stringify(s.appleCalendar?.selectedIds)))''') == '["acal2"]')
+    d.get(d.current_url.replace('options.html', 'newtab.html'))
+    wait.until(lambda _: 'WORK EVENT' in element('agenda').text and 'APPLE EVENT' not in element('agenda').text)
+    d.execute_script("browser.storage.local.remove(['calendarFeeds','calendarSettings','calendarCache','appleCalendar'])")
+    d.refresh()
+    wait.until(lambda _: 'NO CALENDAR LINKED' in element('agenda').text)
+    d.set_window_size(1040, 820)
+    print('calendar: unlinked, injected now/allday/next/later, popover validation, Escape, overflow, Apple section, options, reset passed')
+
+
 def check_vertical(d, wait):
     """Vertical tabs in the same session: no restart, same window."""
     from selenium.webdriver.common.action_chains import ActionChains
@@ -770,6 +868,7 @@ def run(d, frame):
                 d.get_screenshot_as_file(str(OUT / 'frame-narrow-glass.png'))
     d.set_window_size(1040,820)
     check_wallpaper(d, wait)
+    check_calendar(d, wait)
     for mode in ('always','never'):
         chrome(d, "window.setToolbarVisibility(document.getElementById('PersonalToolbar'),arguments[0],true,false)", mode)
         wait.until(lambda w: (geometry(w)['#PersonalToolbar'][3] > 0) == (mode=='always'))

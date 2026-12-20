@@ -38,7 +38,10 @@
       </section>
 
       <section class="panel" aria-labelledby="agenda-label">
-        <h2 id="agenda-label" class="section-title">Agenda</h2>
+        <div class="panel-header">
+          <h2 id="agenda-label" class="section-title">Agenda</h2>
+          <button id="calendar-trigger" aria-haspopup="dialog" aria-expanded="false" type="button">Connect</button>
+        </div>
         <div class="rule"><span></span><span></span><span></span></div>
         <div id="agenda" class="agenda">
           <div class="agenda-empty">
@@ -90,7 +93,31 @@
     <button id="restore" disabled>Restore Titan</button>
     <p id="wallpaper-status" role="status"></p>
   </section>
+  <section id="calendar-panel" popover aria-labelledby="calendar-panel-title">
+    <header>
+      <h2 id="calendar-panel-title" class="section-title">Calendars</h2>
+      <button popovertarget="calendar-panel" popovertargetaction="hide" aria-label="Close calendar settings">×</button>
+    </header>
+    <div id="apple-calendar-section" class="apple-calendar-section" hidden></div>
+    <div id="calendar-feeds"></div>
+    <form id="calendar-add-form">
+      <label for="calendar-name">Name (optional)</label>
+      <input id="calendar-name" type="text" placeholder="Work">
+      <label for="calendar-url">ICS / WebCal address</label>
+      <input id="calendar-url" type="text" placeholder="https://…/basic.ics" required>
+      <button type="submit">Add calendar</button>
+      <p id="calendar-status" role="status" aria-live="polite"></p>
+    </form>
+    <footer>
+      <button id="calendar-refresh" type="button">Refresh</button>
+      <span id="calendar-last-synced"></span>
+      <button id="calendar-preferences" type="button">Preferences…</button>
+    </footer>
+  </section>
   <script src="helpers.js"></script>
+  <script src="ics.js"></script>
+  <script src="calendar-sync.js"></script>
+  <script src="calendar-ui.js"></script>
   <script src="wallpaper.js"></script>
   <script src="newtab.js"></script>
 </body>
