@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>me.roskos.titan-lcars.calendar-bridge</string>
+  <key>CFBundleExecutable</key>
+  <string>TitanCalendarBridge</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>Titan Calendar Bridge</string>
+  <key>CFBundleDisplayName</key>
+  <string>Titan Calendar Bridge</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.4.2</string>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>Titan LCARS shows your Calendar.app events on new tabs. Nothing leaves this Mac.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Titan LCARS shows your Calendar.app events on new tabs. Nothing leaves this Mac.</string>
+</dict>
+</plist>

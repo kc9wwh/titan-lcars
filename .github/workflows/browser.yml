@@ -93,6 +93,9 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           bash scripts/package.sh
 
+      - name: Calendar bridge compile and framing check
+        run: python3 tests/check_calendar_bridge_macos.py
+
       - name: Smoke test (two launches, persistence)
         run: python3 scripts/check-dev.py
 

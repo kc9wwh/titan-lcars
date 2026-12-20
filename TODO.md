@@ -9,7 +9,7 @@ Current baseline: provisionally signed, unlisted theme and dashboard. The option
 * [x] **Split View tabs:** Style Firefox's `tab-split-view-wrapper`: multiselected tabs turn peach immediately, active pairs paint both panes peach, inactive pairs keep two steel pills joined by a core divider, and panes stay 28 px pills in horizontal, vertical expanded/collapsed, and grouped layouts.
 * [ ] **Right-hand sidebar:** Mirror the frame when the vertical-tab launcher is placed on the right. Today that layout deliberately falls back to Firefox’s native chrome.
 * [ ] **Shortcut editor:** Put **Edit** beside **Shortcuts**. Add, remove, and reorder links beyond the six defaults. Preserve existing links on upgrade and update open dashboards when you save.
-* [ ] **Agenda:** Replace “No calendar linked” with either an **Open Calendar** link or a hidden panel until we support sync. Scope read-only, opt-in Google Calendar separately so the dashboard can still run locally without a calendar connection.
+* [x] **Agenda:** Read-only, opt-in ICS/WebCal sync (up to 5 feeds) with an inline popover and Preferences section; dashboard stays local when unlinked. Google/Apple/Outlook/Fastmail via their secret ICS address. Optional macOS Apple Calendar bridge (EventKit via socket-activated LaunchAgent, gated to macOS at runtime) reads Calendar.app accounts locally.
 
 ## Before inviting testers
 

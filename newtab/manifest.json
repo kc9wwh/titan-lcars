@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Titan LCARS New Tab",
   "version": "0.4.2",
-  "description": "Titan.DS LCARS dashboard for new tabs. No network requests; local assets only.",
+  "description": "Titan.DS LCARS dashboard for new tabs. Local by default with optional read-only ICS calendar sync.",
   "browser_specific_settings": {
     "gecko": {
       "id": "titan-lcars-newtab@roskos.me",
@@ -16,6 +16,10 @@
     "downloads",
     "management",
     "storage"
+  ],
+  "optional_permissions": [
+    "https://*/*",
+    "nativeMessaging"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Titan LCARS New Tab — Shortcuts</title>
+  <title>Titan LCARS New Tab — Preferences</title>
   <link rel="stylesheet" href="newtab.css">
   <style>
     body { padding: 24px; }
@@ -13,6 +13,24 @@
     .shortcut-row button { height: 28px; padding: 0 12px; border-radius: 14px; border: 0; background: var(--t-pill); color: #000; font-family: 'Antonio', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; }
     .shortcut-row button:hover { background: var(--t-accent); }
     #save-status { margin-top: 12px; color: var(--t-accent); font-weight: 700; text-transform: uppercase; }
+    .options-calendar { margin-top: 32px; }
+    .calendar-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .calendar-row input[type=text] { height: 32px; background: var(--t-inset); color: var(--t-text); border: 1px solid var(--t-pill-allday); border-radius: 4px; padding: 0 10px; font-family: 'Antonio', sans-serif; font-size: 15px; outline: none; min-width: 0; }
+    .calendar-row button, .calendar-settings button { height: 28px; padding: 0 12px; border-radius: 14px; border: 0; background: var(--t-pill); color: #000; font-family: 'Antonio', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .calendar-add { display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; margin: 12px 0; }
+    .calendar-add input { height: 32px; background: var(--t-inset); color: var(--t-text); border: 1px solid var(--t-pill-allday); border-radius: 4px; padding: 0 10px; font-family: 'Antonio', sans-serif; font-size: 15px; outline: none; min-width: 0; }
+    .calendar-add button { height: 32px; padding: 0 16px; border-radius: 16px; border: 0; background: var(--t-pill); color: #000; font-family: 'Antonio', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .calendar-settings { display: grid; gap: 10px; margin-top: 16px; }
+    .calendar-settings label { display: flex; gap: 10px; align-items: center; }
+    .calendar-settings select { height: 32px; background: var(--t-inset); color: var(--t-text); border: 1px solid var(--t-pill-allday); border-radius: 4px; padding: 0 10px; font-family: 'Antonio', sans-serif; }
+    #calendar-status { color: var(--t-accent); font-weight: 700; text-transform: uppercase; }
+    .calendar-note { color: var(--t-dim); font-size: 14px; }
+    .apple-calendar-section { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--t-pill-allday); }
+    .apple-calendar-section h2 { margin: 0 0 6px; }
+    .apple-calendar-list { display: grid; gap: 6px; max-height: 200px; overflow: auto; margin: 10px 0; }
+    .apple-calendar-list label { display: flex; gap: 8px; align-items: center; }
+    .apple-calendar-section button { height: 28px; padding: 0 12px; border-radius: 14px; border: 0; background: var(--t-pill); color: #000; font-family: 'Antonio', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .apple-calendar-status { color: var(--t-accent); font-weight: 700; text-transform: uppercase; }
   </style>
 </head>
 <body>
@@ -24,8 +42,34 @@
       <button type="submit" class="search-pill" style="width:auto;padding:0 20px;height:32px;border-radius:16px;margin-top:12px;">Save Shortcuts</button>
       <div id="save-status" role="status" aria-live="polite"></div>
     </form>
+    <section class="options-calendar">
+      <h1 class="section-title">Calendar Integration</h1>
+      <div class="rule"><span></span><span></span><span></span></div>
+      <div id="apple-calendar-section" class="apple-calendar-section" hidden></div>
+      <div id="calendar-list"></div>
+      <form id="calendar-add-form" class="calendar-add">
+        <input id="calendar-name" type="text" placeholder="Name (optional)" aria-label="Calendar name">
+        <input id="calendar-url" type="text" placeholder="https://…/basic.ics" aria-label="ICS / WebCal address" required>
+        <button type="submit">Add calendar</button>
+      </form>
+      <details>
+        <summary>Where do I find my ICS / WebCal address?</summary>
+        <p class="calendar-note">Google Calendar: Settings → Settings for my calendars → <em>Secret address in iCal format</em>. Apple iCloud: Calendar → Share Calendar → Public Calendar → Copy Link. Outlook and Fastmail/Nextcloud publish an ICS URL under calendar sharing/settings.</p>
+      </details>
+      <div class="calendar-settings">
+        <label>Lookahead <select id="calendar-horizon"><option value="1">Today only</option><option value="3">3 days</option><option value="7">7 days</option></select></label>
+        <label>Max events <select id="calendar-max"><option value="3">3</option><option value="5">5</option><option value="8">8</option></select></label>
+        <label>Time format <select id="calendar-time-format"><option value="24h">24-hour</option><option value="12h">12-hour</option></select></label>
+        <label><input id="calendar-hide-unlinked" type="checkbox"> Hide Agenda when no calendar is linked</label>
+        <button id="calendar-sync-now" type="button">Sync now</button>
+        <div id="calendar-status" role="status" aria-live="polite"></div>
+        <p class="calendar-note">Feeds are fetched directly from your calendar provider, cookies omitted, and cached only on this device.</p>
+      </div>
+    </section>
   </div>
   <script src="helpers.js"></script>
+  <script src="ics.js"></script>
+  <script src="calendar-sync.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

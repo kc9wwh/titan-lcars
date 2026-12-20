@@ -220,7 +220,22 @@ body {
   outline-offset: 2px;
 }
 
-.agenda { display: flex; flex-direction: column; gap: 8px; }
+.panel-header { display: flex; align-items: center; justify-content: space-between; height: 26px; gap: 12px; }
+.panel-header .section-title { line-height: 26px; }
+#calendar-trigger { height: 22px; padding: 0 12px; border-radius: 11px; border: 0; background: var(--t-pill); color: #000; font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; flex: none; }
+#calendar-trigger:hover { background: var(--t-accent); }
+.agenda { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.agenda-item { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.agenda-item .pill { flex: none; }
+.pill-now { background: var(--t-pill-now); color: #000; }
+.pill-next { background: var(--t-pill-next); color: var(--t-numeral); }
+.pill-later { background: var(--t-pill); color: #000; }
+.pill-allday { background: var(--t-pill-allday); color: var(--t-numeral); }
+.pill-warn { background: var(--t-warn); color: #000; }
+.agenda-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--t-text); text-decoration: none; }
+a.agenda-title:hover { color: var(--t-accent); text-decoration: underline; }
+.agenda-day-label { font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--t-dim); margin-top: 4px; }
+.agenda-notice { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--t-warn); }
 .agenda-empty {
   display: flex;
   align-items: center;

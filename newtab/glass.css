@@ -48,7 +48,7 @@ body.custom-wallpaper .glass::after {
   }
 }
 .clock, .readouts, .section-title, .agenda-text { text-shadow: 0 2px 12px #060c2180; }
-.search-row input, #appearance, #wallpaper-panel {
+.search-row input, #appearance, #wallpaper-panel, #calendar-panel {
   background: linear-gradient(120deg, #c5deff15, #92bfec05), #0d192ec4;
   backdrop-filter: blur(24px) saturate(140%);
   box-shadow: inset 0 1px #ffffff40, inset -1px 0 #ffffff20, 0 6px 18px #060e211c;
@@ -98,6 +98,37 @@ button:disabled { opacity: .6; cursor: default; }
   box-shadow: inset 0 1px #ffffff3b, 0 14px 42px #0308177a;
   letter-spacing: .03em;
 }
+#calendar-panel {
+  /* Fallback at the right edge; calendar-ui.js positions it next to
+     #calendar-trigger synchronously, before the first paint. */
+  margin: 0; position: fixed; inset: auto; top: 0; right: 8px;
+  width: min(340px, 100vw - 32px); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 20px; border: 1px solid #ddecff47; border-radius: 22px; background-color: #101b30fa;
+  color: var(--t-numeral); box-shadow: inset 0 1px #ffffff3b, 0 14px 42px #0308177a; letter-spacing: .03em;
+}
+#calendar-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#calendar-panel header button { font: 22px/1 sans-serif; padding: 4px; width: 32px; }
+#calendar-panel label { display: block; font-size: 13px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; }
+#calendar-panel input[type=text] { width: 100%; height: 32px; background: var(--t-inset); color: var(--t-text); border: 1px solid var(--t-pill-allday); border-radius: 4px; padding: 0 10px; font-family: 'Antonio', sans-serif; font-size: 15px; outline: none; }
+#calendar-panel form button, #calendar-panel footer button { margin-top: 10px; }
+#calendar-panel footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+#calendar-panel footer button { margin-top: 0; }
+#calendar-panel #calendar-status { margin: 8px 0 0; color: var(--t-accent); font-size: 14px; }
+#calendar-panel #calendar-status:empty { display: none; }
+#calendar-panel #calendar-last-synced { font-size: 12px; color: var(--t-dim); }
+.calendar-feed { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #ffffff1f; }
+.calendar-feed-info { flex: 1; min-width: 0; }
+.calendar-feed-name { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-feed-meta { font-size: 12px; color: var(--t-dim); overflow-wrap: anywhere; }
+.calendar-feed-actions { display: flex; gap: 6px; }
+.calendar-feed-actions button { padding: 4px 10px; }
+.apple-calendar-section { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #ffffff1f; }
+.apple-calendar-section h2 { font-size: 16px; margin: 0 0 6px; }
+.apple-calendar-desc { margin: 4px 0 10px; font-size: 13px; color: var(--t-dim); }
+.apple-calendar-list { display: grid; gap: 6px; max-height: 160px; overflow: auto; margin: 8px 0; }
+.apple-calendar-list label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.apple-calendar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.apple-calendar-actions button { margin-top: 0; }
 body:has(#wallpaper-panel:popover-open) #appearance { opacity: 0; }
 #wallpaper-panel :is(header, label) { display: flex; align-items: center; justify-content: space-between; }
 #wallpaper-panel header { margin-bottom: 16px; }
@@ -115,5 +146,5 @@ body:has(#wallpaper-panel:popover-open) #appearance { opacity: 0; }
   .clock { padding-right: 44px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #appearance, #wallpaper-panel, .search-row input { backdrop-filter: none; background-color: #162339; }
+  #appearance, #wallpaper-panel, #calendar-panel, .search-row input { backdrop-filter: none; background-color: #162339; }
 }
