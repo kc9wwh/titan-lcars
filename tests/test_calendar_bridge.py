@@ -14,7 +14,7 @@ spec.loader.exec_module(bridge)
 
 class CalendarBridgeTests(unittest.TestCase):
     def test_launch_agent_plist(self):
-        plist = bridge.launch_agent_plist(Path("/Users/test"))
+        plist = bridge.launch_agent_plist(Path("/tmp/titan-test-home"))
         listeners = plist["Sockets"]["Listeners"]
         self.assertEqual(listeners["SockPathMode"], 384)  # 0600 decimal
         self.assertFalse(plist["RunAtLoad"])
@@ -24,7 +24,7 @@ class CalendarBridgeTests(unittest.TestCase):
         self.assertLess(len(listeners["SockPathName"].encode()), 104)
 
     def test_native_manifest(self):
-        manifest = bridge.native_manifest(Path("/Users/test"))
+        manifest = bridge.native_manifest(Path("/tmp/titan-test-home"))
         self.assertEqual(manifest["name"], "titan_lcars_calendar")
         self.assertEqual(manifest["type"], "stdio")
         self.assertEqual(manifest["allowed_extensions"],
@@ -34,7 +34,7 @@ class CalendarBridgeTests(unittest.TestCase):
     def test_dry_run(self):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/install-calendar-bridge.py"),
-             "--dry-run", "--home", "/Users/test"],
+             "--dry-run", "--home", "/tmp/titan-test-home"],
             capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("TitanCalendarBridge", result.stdout)

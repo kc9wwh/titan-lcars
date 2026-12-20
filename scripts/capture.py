@@ -201,9 +201,11 @@ def check_calendar(d, wait):
     wait.until(lambda _: not element('calendar-panel').is_displayed())
     # No horizontal overflow at narrow and wide widths.
     for width in (560, 1280):
-        d.set_window_size(width, 820)
+        d.set_window_size(width + 120, 820)
+        wait.until(lambda _: d.execute_script('return innerWidth') == width)
         settle(d)
-        assert d.execute_script('return document.documentElement.scrollWidth') == d.execute_script('return innerWidth'), width
+        sw, iw = d.execute_script('return [document.documentElement.scrollWidth, innerWidth]')
+        assert sw == iw, (width, sw, iw)
     # Options page calendar controls; the Apple calendar picker lives here.
     d.get(d.current_url.replace('newtab.html', 'options.html'))
     wait.until(lambda _: d.execute_script("return document.querySelector('#calendar-horizon')?.value") == '7')
