@@ -93,6 +93,12 @@
       background-color: var(--star) !important;
     }
     & #PanelUI-menu-button { border-radius: 14px !important; background: var(--peach) !important; }
+    /* Firefox omits doorhanger-only theme/addon-installed states from
+       panelUI-shared.css's hidden badge-status list, leaving an empty red
+       box when superseded or shown on an unfocused window. */
+    & #PanelUI-menu-button:is([badge-status="theme-installed"], [badge-status="addon-installed"]) > .toolbarbutton-badge-stack > .toolbarbutton-badge {
+      display: none !important;
+    }
 
     /* Nova uses classes inside moz-urlbar. A real flex item precedes the trust
        icon, extension identity and input; never put a layer on top of them. */

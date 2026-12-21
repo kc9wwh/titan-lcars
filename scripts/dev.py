@@ -84,7 +84,10 @@ def request(connection, stream, actor, method, **fields):
     data = json.dumps({"to": actor, "type": method, **fields}).encode("utf-8")
     connection.sendall(str(len(data)).encode("ascii") + b":" + data)
     while True:
-        reply = receive(stream)
+        try:
+            reply = receive(stream)
+        except TimeoutError as exc:
+            raise TimeoutError(f"{method}: no DevTools reply within 15s") from exc
         if reply.get("from") == actor:
             if "error" in reply:
                 raise RuntimeError(f"{method}: {reply.get('message', reply['error'])}")
@@ -124,7 +127,18 @@ def install_addons(process, socket_path):
                     raise RuntimeError(f"Firefox did not confirm the {source} install.")
                 installed[source] = addon_id
                 print(f"Loaded {source} from source", flush=True)
-            show_dashboard(connection, stream, installed["newtab"])
+            open_dashboard(connection, stream, installed["newtab"])
+
+
+def open_dashboard(connection, stream, addon_id):
+    # Opening the dashboard is a convenience; the smoke test and users can
+    # still navigate normally. A DevTools reply can be delayed or lost while
+    # the first content process starts (seen on hosted macOS runners), so do
+    # not fail the launcher when that happens.
+    try:
+        show_dashboard(connection, stream, addon_id)
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"Titan development: dashboard not opened: {error}", flush=True)
 
 
 def show_dashboard(connection, stream, addon_id):

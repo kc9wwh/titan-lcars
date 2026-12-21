@@ -799,6 +799,109 @@ def check_light_theme_contrast(d, wait):
     print('light theme contrast: toolbar, urlbar, bookmarks and sidebar-main passed')
 
 
+def check_menu_badges(d, wait):
+    """Doorhanger-only menu badges stay hidden; actionable badges and banners render."""
+    v = lambda script, *args: chrome(d, script, *args)
+
+    def settle_chrome():
+        with d.context('chrome'):
+            settle(d)
+
+    def notifications(script, *args):
+        return v("const { AppMenuNotifications } = "
+                 "ChromeUtils.importESModule('resource://gre/modules/AppMenuNotifications.sys.mjs');"
+                 + script, *args)
+
+    def badge():
+        return v("""const btn=document.getElementById('PanelUI-menu-button');
+            const b=btn.querySelector('.toolbarbutton-badge');
+            const c=getComputedStyle(b), r=b.getBoundingClientRect();
+            return {status:btn.getAttribute('badge-status'), display:c.display,
+                    width:Math.round(r.width), height:Math.round(r.height),
+                    bgImg:c.backgroundImage};""")
+
+    def open_menu():
+        v("document.getElementById('PanelUI-menu-button').click()")
+        wait.until(lambda _: v("return document.getElementById('appMenu-popup').state === 'open'"))
+        settle_chrome()
+
+    def close_menu():
+        v("const p=document.getElementById('appMenu-popup'); if (p.state !== 'closed') p.hidePopup();"
+          "if (PanelUI.isNotificationPanelOpen) PanelUI.notificationPanel.hidePopup();")
+        wait.until(lambda _: v("return document.getElementById('appMenu-popup').state === 'closed'"))
+
+    def assert_hidden(label):
+        state = badge()
+        assert state['display'] == 'none' and state['width'] == 0 and state['height'] == 0, (label, state)
+
+    try:
+        # Installing the theme and the New Tab add-on back-to-back strands the
+        # older theme-installed entry (dismissed without calling onDismissed).
+        notifications("AppMenuNotifications.showNotification('theme-installed', {callback:()=>{}}, null, "
+                      "{onDismissed:()=>AppMenuNotifications.removeNotification('theme-installed')})")
+        wait.until(lambda _: notifications("return AppMenuNotifications.notifications.some("
+                                           "n=>n.id==='theme-installed' && !n.dismissed)"))
+        notifications("AppMenuNotifications.showNotification('addon-installed', {callback:()=>{}}, null, "
+                      "{onDismissed:()=>AppMenuNotifications.removeNotification('addon-installed')})")
+        wait.until(lambda _: notifications("return AppMenuNotifications.notifications.some("
+                                           "n=>n.id==='addon-installed' && !n.dismissed)"))
+        notifications("AppMenuNotifications.removeNotification('addon-installed')")
+        wait.until(lambda _: badge()['status'] == 'theme-installed')
+        assert_hidden('orphaned theme-installed')
+        open_menu()
+        assert_hidden('orphaned theme-installed with menu open')
+        assert v("""const banner=PanelUI.mainView.querySelector('#appMenu-update-banner');
+            return banner.hidden && PanelUI.addonNotificationContainer.children.length === 0;""")
+        close_menu()
+        notifications("AppMenuNotifications.removeNotification('theme-installed')")
+        wait.until(lambda _: badge()['status'] is None)
+
+        # Direct addon-installed state, both outside and inside an open menu.
+        notifications("AppMenuNotifications.showNotification('addon-installed', {callback:()=>{}}, null, "
+                      "{dismissed:true})")
+        wait.until(lambda _: badge()['status'] == 'addon-installed')
+        assert_hidden('addon-installed dismissed')
+        open_menu()
+        assert_hidden('addon-installed with menu open')
+        close_menu()
+        notifications("AppMenuNotifications.removeNotification('addon-installed')")
+        wait.until(lambda _: badge()['status'] is None)
+
+        # Actionable update notification keeps its mint SVG badge and banner.
+        notifications("AppMenuNotifications.showNotification('update-restart', {callback:()=>{}}, null, "
+                      "{dismissed:true})")
+        wait.until(lambda _: badge()['status'] == 'update-restart')
+        state = badge()
+        assert state['display'] == 'flex' and state['width'] > 0 and state['height'] > 0, state
+        assert 'notification-fill-12.svg' in state['bgImg'], state
+        open_menu()
+        banner = v("""const b=PanelUI.mainView.querySelector('#appMenu-update-banner');
+            const c=getComputedStyle(b), r=b.getBoundingClientRect();
+            return {hidden:b.hidden, display:c.display, width:Math.round(r.width),
+                    height:Math.round(r.height), title:b.querySelector('#appMenu-update-banner-title')?.textContent};""")
+        assert not banner['hidden'] and banner['display'] == 'flex' and banner['width'] > 0 and banner['height'] > 0, banner
+        assert banner['title'], banner
+        close_menu()
+        notifications("AppMenuNotifications.removeNotification('update-restart')")
+        wait.until(lambda _: badge()['status'] is None)
+
+        # Other actionable badges keep their warning triangle.
+        for status in ('addon-alert', 'fxa-needs-authentication'):
+            notifications("AppMenuNotifications.showBadgeOnlyNotification(arguments[0])", status)
+            wait.until(lambda _: badge()['status'] == status)
+            state = badge()
+            assert state['display'] == 'flex' and state['width'] > 0 and state['height'] > 0, (status, state)
+            assert 'warning-fill-12.svg' in state['bgImg'], (status, state)
+            notifications("AppMenuNotifications.removeNotification(arguments[0])", status)
+            wait.until(lambda _: badge()['status'] is None)
+    finally:
+        close_menu()
+        notifications("AppMenuNotifications.removeNotification("
+                      "/^(?:theme-installed|addon-installed|update-restart|addon-alert|fxa-needs-authentication)$/)")
+    assert notifications("return AppMenuNotifications.notifications.length") == 0
+    print('menu badges: doorhanger-only badges hidden; action badges and update banner passed')
+
+
 def run(d, frame):
     d.set_window_size(1040, 820)
     for part in ('theme', 'newtab'):
@@ -907,6 +1010,7 @@ def run(d, frame):
         assert info[0:2] == (['about','privatebrowsing'] if private else ['moz-extension','/newtab.html'])
         d.switch_to.window(original)
     if frame:
+        check_menu_badges(d, wait)
         check_vertical(d, wait)
         check_split_view(d, wait)
         check_light_theme_contrast(d, wait)
