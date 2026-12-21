@@ -19,7 +19,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from dev import DEFAULT_FIREFOX, ROOT
 
 
-def wait_ready(process, log, timeout=30):
+def wait_ready(process, log, timeout=45):
     # Let the launcher finish installing temporary add-ons and opening the
     # dashboard over its debugger socket before Marionette creates a WebDriver
     # session; doing both during startup races on slow hosts and can drop the
