@@ -5,10 +5,10 @@ Targets Firefox 162.0 on macOS with the Nova theme. The add-ons and the frame in
 ## Quick install (recommended)
 
 1. **Add-ons.** Open each link in Firefox and choose **Add**:
-   * [Titan LCARS 0.2.0](https://addons.mozilla.org/firefox/downloads/file/5404855/3cbc6bbe145d46309846-0.2.0.xpi) — colour theme.
-   * [Titan LCARS New Tab 0.3.0](https://addons.mozilla.org/firefox/downloads/file/5404850/b66d9234021b48bab485-0.3.0.xpi) — dashboard. Confirm the new-tab replacement if Firefox asks.
+   * [Titan LCARS](https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-theme.xpi) — colour theme (AMO-signed).
+   * [Titan LCARS New Tab](https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-newtab.xpi) — dashboard (AMO-signed). Confirm the new-tab replacement if Firefox asks.
 
-   The theme and dashboard work without the frame.
+   The theme and dashboard work without the frame. Starting with `0.5.1`, both add-ons auto-update in Firefox from GitHub Releases; earlier versions need one manual install.
 2. **Frame.** Quit Firefox, then run `./scripts/install-frame.sh` from this folder. It lists the Firefox profiles on this Mac — friendly name, path, and whether the frame or Titan theme is already there — and asks which one to install into. It backs up any existing `chrome/` folder as `chrome.titan-backup-<timestamp>`, copies in `profile/chrome/`, and adds `toolkit.legacyUserProfileCustomizations.stylesheets = true` to that profile's `user.js`. Restart Firefox. From a release download instead, unzip `titan-lcars-frame.zip` and double-click `Install Titan Frame.command` (right-click → **Open** if macOS blocks it); it runs the same installer.
    * `./scripts/install-frame.sh --profile "Personal"` installs into one profile by name, without the prompt.
    * `./scripts/install-frame.sh /path/to/profile` targets a profile folder directly.

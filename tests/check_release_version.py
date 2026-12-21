@@ -35,10 +35,13 @@ def check(tag, root=ROOT):
             problems.append(
                 f"{part}/manifest.json version is {found!r}, tag {tag} expects {version!r}"
             )
-        addon_id = (manifest.get("browser_specific_settings", {})
-                    .get("gecko", {}).get("id"))
+        gecko = manifest.get("browser_specific_settings", {}).get("gecko", {})
+        addon_id = gecko.get("id")
         if not addon_id:
             problems.append(f"{part}/manifest.json has no gecko add-on id")
+        update_url = gecko.get("update_url")
+        if not isinstance(update_url, str) or not update_url.startswith("https://"):
+            problems.append(f"{part}/manifest.json must have an https:// gecko update_url")
     return version, problems
 
 
