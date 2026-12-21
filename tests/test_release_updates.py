@@ -15,7 +15,7 @@ GENERATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(GENERATOR)
 
 REPO = "kc9wwh/titan-lcars"
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 UPDATE_URL = f"https://github.com/{REPO}/releases/latest/download/updates.json"
 
 
@@ -124,12 +124,12 @@ class ReleaseUpdatesTests(unittest.TestCase):
                     self.assertTrue(any("update_url" in p for p in problems), problems)
 
     def test_check_release_version_matches_repo_and_rejects_mismatch(self):
-        version, problems = check_release_version.check("v0.5.1", ROOT)
-        self.assertEqual(version, "0.5.1")
+        version, problems = check_release_version.check("v0.5.2", ROOT)
+        self.assertEqual(version, "0.5.2")
         self.assertEqual(problems, [])
 
-        _, bad_problems = check_release_version.check("v0.5.0", ROOT)
-        self.assertTrue(any("0.5.1" in p and "0.5.0" in p for p in bad_problems), bad_problems)
+        _, bad_problems = check_release_version.check("v0.5.1", ROOT)
+        self.assertTrue(any("0.5.2" in p and "0.5.1" in p for p in bad_problems), bad_problems)
 
 
 if __name__ == "__main__":
