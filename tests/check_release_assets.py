@@ -4,14 +4,16 @@
 Usage:
     python3 tests/check_release_assets.py --version 0.4.0 ASSET_DIR
 
-Asserts the expected four assets exist and are non-empty:
+Asserts the expected six assets exist and are non-empty:
     titan-lcars-frame.zip
+    titan-lcars-theme.xpi
+    titan-lcars-newtab.xpi
     titan-lcars-theme-<version>.xpi
     titan-lcars-newtab-<version>.xpi
     SHA256SUMS.txt
 XPIs must contain manifest.json with the release version; the frame ZIP must
 contain the chrome tree, installer files and the .command launcher; and
-SHA256SUMS.txt must list exactly the three archives with matching digests.
+SHA256SUMS.txt must list all five archives with matching digests.
 Exits non-zero and lists every problem found.
 """
 
@@ -42,6 +44,8 @@ def sha256(path):
 def expected_names(version):
     return [
         "titan-lcars-frame.zip",
+        "titan-lcars-theme.xpi",
+        "titan-lcars-newtab.xpi",
         f"titan-lcars-theme-{version}.xpi",
         f"titan-lcars-newtab-{version}.xpi",
     ]

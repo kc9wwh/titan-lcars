@@ -34,6 +34,8 @@ If a step fails, fix the cause and re-run the failed job(s) from the Actions run
 Stable download URLs (`<version>` is the current release version, for example `0.4.0`):
 
 * `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-frame.zip`
+* `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-theme.xpi`
+* `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-newtab.xpi`
 * `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-theme-<version>.xpi`
 * `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-newtab-<version>.xpi`
 * `SHA256SUMS.txt`
@@ -59,8 +61,10 @@ To exercise the asset checker without AMO, stage copies of the built XPIs under 
 ```sh
 mkdir -p /tmp/titan-release-check
 cp dist/titan-lcars-frame.zip /tmp/titan-release-check/
+cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme.xpi
+cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab.xpi
 cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme-0.4.0.xpi
 cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab-0.4.0.xpi
-(cd /tmp/titan-release-check && shasum -a 256 titan-lcars-frame.zip titan-lcars-theme-0.4.0.xpi titan-lcars-newtab-0.4.0.xpi > SHA256SUMS.txt)
+(cd /tmp/titan-release-check && shasum -a 256 titan-lcars-frame.zip titan-lcars-theme.xpi titan-lcars-newtab.xpi titan-lcars-theme-0.4.0.xpi titan-lcars-newtab-0.4.0.xpi > SHA256SUMS.txt)
 python3 tests/check_release_assets.py --version 0.4.0 /tmp/titan-release-check
 ```

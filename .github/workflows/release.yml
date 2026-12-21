@@ -201,7 +201,11 @@ jobs:
           set -euo pipefail
           (
             cd release-assets
+            cp "titan-lcars-theme-${VERSION}.xpi" "titan-lcars-theme.xpi"
+            cp "titan-lcars-newtab-${VERSION}.xpi" "titan-lcars-newtab.xpi"
             sha256sum "titan-lcars-frame.zip" \
+              "titan-lcars-theme.xpi" \
+              "titan-lcars-newtab.xpi" \
               "titan-lcars-theme-${VERSION}.xpi" \
               "titan-lcars-newtab-${VERSION}.xpi" > SHA256SUMS.txt
           )
@@ -213,6 +217,8 @@ jobs:
         with:
           subject-path: |
             release-assets/titan-lcars-frame.zip
+            release-assets/titan-lcars-theme.xpi
+            release-assets/titan-lcars-newtab.xpi
             release-assets/titan-lcars-theme-*.xpi
             release-assets/titan-lcars-newtab-*.xpi
             release-assets/SHA256SUMS.txt
@@ -230,9 +236,9 @@ jobs:
           ## Downloads
 
           - \`titan-lcars-frame.zip\` — optional LCARS frame; unzip and double-click \`Install Titan Frame.command\` (or run \`./install-frame.sh\`).
-          - \`titan-lcars-theme-${VERSION}.xpi\` — colour theme, signed by AMO on the unlisted channel.
-          - \`titan-lcars-newtab-${VERSION}.xpi\` — dashboard, signed by AMO on the unlisted channel.
-          - \`SHA256SUMS.txt\` — SHA-256 checksums for the three archives above.
+          - \`titan-lcars-theme-${VERSION}.xpi\` (and unversioned \`titan-lcars-theme.xpi\`) — colour theme, signed by AMO on the unlisted channel.
+          - \`titan-lcars-newtab-${VERSION}.xpi\` (and unversioned \`titan-lcars-newtab.xpi\`) — dashboard, signed by AMO on the unlisted channel.
+          - \`SHA256SUMS.txt\` — SHA-256 checksums for the release archives above.
 
           Built and smoke-tested against the pinned Firefox from tag \`${TAG}\`; assets carry GitHub build provenance attestations.
 
@@ -246,6 +252,8 @@ jobs:
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             --verify-tag \
             release-assets/titan-lcars-frame.zip \
+            release-assets/titan-lcars-theme.xpi \
+            release-assets/titan-lcars-newtab.xpi \
             "release-assets/titan-lcars-theme-${VERSION}.xpi" \
             "release-assets/titan-lcars-newtab-${VERSION}.xpi" \
             release-assets/SHA256SUMS.txt
