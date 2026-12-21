@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Titan LCARS New Tab",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Titan.DS LCARS dashboard for new tabs. Local by default with optional read-only ICS calendar sync.",
   "browser_specific_settings": {
     "gecko": {

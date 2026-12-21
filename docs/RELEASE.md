@@ -64,9 +64,9 @@ mkdir -p /tmp/titan-release-check
 cp dist/titan-lcars-frame.zip /tmp/titan-release-check/
 cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme.xpi
 cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab.xpi
-cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme-0.5.1.xpi
-cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab-0.5.1.xpi
-python3 scripts/generate-updates-json.py --version 0.5.1 /tmp/titan-release-check
-(cd /tmp/titan-release-check && shasum -a 256 titan-lcars-frame.zip titan-lcars-theme.xpi titan-lcars-newtab.xpi titan-lcars-theme-0.5.1.xpi titan-lcars-newtab-0.5.1.xpi updates.json > SHA256SUMS.txt)
-python3 tests/check_release_assets.py --version 0.5.1 /tmp/titan-release-check
+cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme-0.5.2.xpi
+cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab-0.5.2.xpi
+python3 scripts/generate-updates-json.py --version 0.5.2 /tmp/titan-release-check
+(cd /tmp/titan-release-check && shasum -a 256 titan-lcars-frame.zip titan-lcars-theme.xpi titan-lcars-newtab.xpi titan-lcars-theme-0.5.2.xpi titan-lcars-newtab-0.5.2.xpi updates.json > SHA256SUMS.txt)
+python3 tests/check_release_assets.py --version 0.5.2 /tmp/titan-release-check
 ```
