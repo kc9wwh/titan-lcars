@@ -16,7 +16,7 @@ Listed AMO submission stays manual; this workflow only signs unlisted builds (`w
 
 ## Cutting a release
 
-1. Bump `version` in both `theme/manifest.json` and `newtab/manifest.json` to the same `X.Y.Z` in a PR and let CI pass. The release workflow refuses a tag that does not match both manifests.
+1. Bump `version` in both `theme/manifest.json` and `newtab/manifest.json` — and `CFBundleShortVersionString` in `macos/calendar-bridge/Info.plist` — to the same `X.Y.Z` in a PR and let CI pass. The release workflow refuses a tag that does not match both manifests. Both manifests also include `browser_specific_settings.gecko.update_url` for unlisted self-hosted updates; strip `update_url` if ever moving to AMO's listed channel.
 2. Tag the merged commit and push the tag:
    ```sh
    git tag v0.4.0
@@ -38,6 +38,7 @@ Stable download URLs (`<version>` is the current release version, for example `0
 * `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-newtab.xpi`
 * `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-theme-<version>.xpi`
 * `https://github.com/kc9wwh/titan-lcars/releases/latest/download/titan-lcars-newtab-<version>.xpi`
+* `https://github.com/kc9wwh/titan-lcars/releases/latest/download/updates.json`
 * `SHA256SUMS.txt`
 
 Verify a download:
@@ -63,8 +64,9 @@ mkdir -p /tmp/titan-release-check
 cp dist/titan-lcars-frame.zip /tmp/titan-release-check/
 cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme.xpi
 cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab.xpi
-cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme-0.4.0.xpi
-cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab-0.4.0.xpi
-(cd /tmp/titan-release-check && shasum -a 256 titan-lcars-frame.zip titan-lcars-theme.xpi titan-lcars-newtab.xpi titan-lcars-theme-0.4.0.xpi titan-lcars-newtab-0.4.0.xpi > SHA256SUMS.txt)
-python3 tests/check_release_assets.py --version 0.4.0 /tmp/titan-release-check
+cp dist/titan-lcars-theme.xpi /tmp/titan-release-check/titan-lcars-theme-0.5.1.xpi
+cp dist/titan-lcars-newtab.xpi /tmp/titan-release-check/titan-lcars-newtab-0.5.1.xpi
+python3 scripts/generate-updates-json.py --version 0.5.1 /tmp/titan-release-check
+(cd /tmp/titan-release-check && shasum -a 256 titan-lcars-frame.zip titan-lcars-theme.xpi titan-lcars-newtab.xpi titan-lcars-theme-0.5.1.xpi titan-lcars-newtab-0.5.1.xpi updates.json > SHA256SUMS.txt)
+python3 tests/check_release_assets.py --version 0.5.1 /tmp/titan-release-check
 ```

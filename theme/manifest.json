@@ -1,10 +1,13 @@
 {
   "manifest_version": 2,
   "name": "Titan LCARS",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Titan.DS palette (TheLCARS Picard) for Firefox. Colors only; the LCARS frame comes from userChrome.css.",
   "browser_specific_settings": {
-    "gecko": { "id": "titan-lcars-theme@roskos.me" }
+    "gecko": {
+      "id": "titan-lcars-theme@roskos.me",
+      "update_url": "https://github.com/kc9wwh/titan-lcars/releases/latest/download/updates.json"
+    }
   },
   "theme": {
     "colors": {

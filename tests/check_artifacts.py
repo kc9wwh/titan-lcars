@@ -51,6 +51,9 @@ for part in ("theme", "newtab"):
         check(inside.get("browser_specific_settings", {}).get("gecko", {}).get("id")
               == source.get("browser_specific_settings", {}).get("gecko", {}).get("id"),
               f"{archive.name} add-on id matches source")
+        check(inside.get("browser_specific_settings", {}).get("gecko", {}).get("update_url")
+              == source.get("browser_specific_settings", {}).get("gecko", {}).get("update_url"),
+              f"{archive.name} update_url matches source")
 
 frame = DIST / "titan-lcars-frame.zip"
 check(frame.is_file(), "titan-lcars-frame.zip exists")

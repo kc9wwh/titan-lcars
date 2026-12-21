@@ -39,8 +39,8 @@ jobs:
 
       - name: Lint both extensions
         run: |
-          ./node_modules/.bin/web-ext lint -s theme --warnings-as-errors
-          ./node_modules/.bin/web-ext lint -s newtab --warnings-as-errors
+          ./node_modules/.bin/web-ext lint -s theme --self-hosted --warnings-as-errors
+          ./node_modules/.bin/web-ext lint -s newtab --self-hosted --warnings-as-errors
 
       - name: Shell and Python static checks
         run: |

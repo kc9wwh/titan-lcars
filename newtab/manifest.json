@@ -1,11 +1,12 @@
 {
   "manifest_version": 2,
   "name": "Titan LCARS New Tab",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Titan.DS LCARS dashboard for new tabs. Local by default with optional read-only ICS calendar sync.",
   "browser_specific_settings": {
     "gecko": {
       "id": "titan-lcars-newtab@roskos.me",
+      "update_url": "https://github.com/kc9wwh/titan-lcars/releases/latest/download/updates.json",
       "data_collection_permissions": {
         "required": ["none"]
       }
