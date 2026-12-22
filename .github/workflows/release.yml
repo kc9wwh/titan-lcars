@@ -1,8 +1,12 @@
 name: Release
 
 # Tag-driven release. Push vX.Y.Z after both manifests already carry X.Y.Z:
-#   - build job: verifies the tag against theme + newtab manifests, builds both
-#     add-on packages and the frame ZIP, runs the pinned-Firefox smoke test.
+#   - build job (ubuntu): verifies the tag against theme + newtab manifests,
+#     builds both add-on packages and the frame ZIP.
+#   - smoke job (macOS, Intel pool by default): the only macOS job — calendar
+#     bridge compile plus the pinned-Firefox smoke test, kept short because
+#     macOS hosted runners are capacity constrained and routinely cancelled
+#     before starting; macos-retry.yml re-runs acquisitions that never start.
 #   - sign job: submits both add-ons to AMO on the unlisted channel using the
 #     AMO_JWT_ISSUER / AMO_JWT_SECRET secrets from the "release" environment.
 #   - publish job: writes SHA256SUMS.txt, creates GitHub build provenance
@@ -28,12 +32,14 @@ concurrency:
 
 jobs:
   build:
-    name: Verify, build and smoke test
-    runs-on: macos-latest
-    timeout-minutes: 60
+    name: Verify and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      firefox: ${{ steps.pin.outputs.firefox }}
+      geckodriver: ${{ steps.pin.outputs.geckodriver }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,24 +90,6 @@ jobs:
           echo "firefox=$(pin FIREFOX_MAJOR)" >> "$GITHUB_OUTPUT"
           echo "geckodriver=$(pin GECKODRIVER_VERSION)" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve Firefox build
-        id: firefox
-        run: echo "build=$(tests/install-browser.sh resolve)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/titan
-          key: titan-ff${{ steps.firefox.outputs.build }}-gd${{ steps.pin.outputs.geckodriver }}-${{ runner.arch }}
-
-      - name: Install Firefox and GeckoDriver
-        run: tests/install-browser.sh
-
-      - name: Install Python test dependencies (hash-pinned)
-        run: python3 -m pip install --require-hashes -r requirements-ci.txt
-
-      - name: Smoke test (two launches, persistence)
-        run: python3 scripts/check-dev.py
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-frame
@@ -109,9 +97,32 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  smoke:
+    name: Smoke test (pinned Firefox)
+    needs: build
+    # Repository variable picks the pool (see browser.yml); Intel is the
+    # reliable default while arm64 acquisitions keep timing out.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 30
+    env:
+      FIREFOX_VERSION: ${{ needs.build.outputs.firefox }}
+      GECKODRIVER_VERSION: ${{ needs.build.outputs.geckodriver }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Smoke test (pinned Firefox)
+        uses: ./.github/actions/browser-test
+        with:
+          firefox-version: ${{ needs.build.outputs.firefox }}
+          geckodriver-version: ${{ needs.build.outputs.geckodriver }}
+          build-packages: "false"
+          run-capture: "false"
+
   sign:
     name: Sign add-ons on AMO (unlisted)
-    needs: build
+    needs: [build, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: release

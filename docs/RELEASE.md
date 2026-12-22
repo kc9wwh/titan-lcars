@@ -23,7 +23,8 @@ Listed AMO submission stays manual; this workflow only signs unlisted builds (`w
    git push origin v0.4.0
    ```
 3. Watch the **Release** workflow:
-   * **Verify, build and smoke test** (`macos-latest`): verifies the tag against both manifests, builds the add-on packages and `dist/titan-lcars-frame.zip` (with `Install Titan Frame.command`), runs artifact checks and the unit tests, then runs the pinned-Firefox smoke test.
+   * **Verify and build** (`ubuntu-latest`): verifies the tag against both manifests, builds the add-on packages and `dist/titan-lcars-frame.zip` (with `Install Titan Frame.command`), and runs artifact checks and the unit tests.
+   * **Smoke test (pinned Firefox)** (macOS, `macos-15-intel` by default via the `MACOS_RUNNER` repository variable): the release workflow's only macOS job — calendar bridge compile plus the pinned-Firefox smoke test. Kept separate and short because macOS hosted runners are capacity constrained; `.github/workflows/macos-retry.yml` automatically re-runs jobs that never acquired a runner (a few attempts at most).
    * **Sign add-ons on AMO (unlisted)** (`ubuntu-latest`, environment `release`): runs `web-ext sign` for the theme and newtab from the tag, renames the signed XPIs to release asset names, and uploads them. Fails with a clear error if the AMO secrets are missing.
    * **Publish GitHub Release** (`ubuntu-latest`): downloads the frame ZIP and signed XPIs, writes `SHA256SUMS.txt`, checks every staged asset with `tests/check_release_assets.py`, creates GitHub build provenance attestations, and publishes the GitHub Release.
 
