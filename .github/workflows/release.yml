@@ -3,9 +3,10 @@ name: Release
 # Tag-driven release. Push vX.Y.Z after both manifests already carry X.Y.Z:
 #   - build job (ubuntu): verifies the tag against theme + newtab manifests,
 #     builds both add-on packages and the frame ZIP.
-#   - smoke job (macos-15): the only macOS job — calendar bridge compile plus
-#     the pinned-Firefox smoke test, kept short because macOS hosted runners
-#     are capacity constrained and routinely cancelled before starting.
+#   - smoke job (macOS, Intel pool by default): the only macOS job — calendar
+#     bridge compile plus the pinned-Firefox smoke test, kept short because
+#     macOS hosted runners are capacity constrained and routinely cancelled
+#     before starting; macos-retry.yml re-runs acquisitions that never start.
 #   - sign job: submits both add-ons to AMO on the unlisted channel using the
 #     AMO_JWT_ISSUER / AMO_JWT_SECRET secrets from the "release" environment.
 #   - publish job: writes SHA256SUMS.txt, creates GitHub build provenance
@@ -99,7 +100,9 @@ jobs:
   smoke:
     name: Smoke test (pinned Firefox)
     needs: build
-    runs-on: macos-15
+    # Repository variable picks the pool (see browser.yml); Intel is the
+    # reliable default while arm64 acquisitions keep timing out.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 30
     env:
       FIREFOX_VERSION: ${{ needs.build.outputs.firefox }}
