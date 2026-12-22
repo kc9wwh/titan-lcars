@@ -107,7 +107,7 @@ jobs:
           ## Review
 
           - [ ] \`Firefox ${NEXT_MAJOR}\` browser leg (smoke + capture) passes; compare its capture artifacts against the current references.
-          - [ ] The advisory \`Firefox latest\` leg looks reasonable.
+          - [ ] The weekly advisory \`Firefox latest\` canary looks reasonable.
           - [ ] Mark ready and merge by hand.
 
           This is a draft opened by Titan LCARS Ops; nothing is auto-merged.

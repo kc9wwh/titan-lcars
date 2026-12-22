@@ -1,0 +1,85 @@
+name: Browser test
+description: Install Firefox/GeckoDriver on macOS and run the smoke and/or capture suites.
+
+inputs:
+  firefox-version:
+    description: Firefox major ("162") or "latest"
+    required: true
+  geckodriver-version:
+    required: true
+  build-packages:
+    description: Run npm ci and scripts/package.sh (needed by the capture suite)
+    default: "true"
+  run-capture:
+    default: "true"
+  capture-artifact-name:
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.13"
+        cache: pip
+        cache-dependency-path: requirements-ci.txt
+
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: inputs.build-packages == 'true'
+      with:
+        node-version: "22"
+        cache: npm
+
+    - name: Resolve Firefox build
+      id: firefox
+      shell: bash
+      env:
+        FIREFOX_VERSION: ${{ inputs.firefox-version }}
+      run: echo "build=$(tests/install-browser.sh resolve)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/titan
+        key: titan-ff${{ steps.firefox.outputs.build }}-gd${{ inputs.geckodriver-version }}-${{ runner.arch }}
+
+    - name: Install Firefox and GeckoDriver
+      shell: bash
+      env:
+        FIREFOX_VERSION: ${{ inputs.firefox-version }}
+        GECKODRIVER_VERSION: ${{ inputs.geckodriver-version }}
+      run: tests/install-browser.sh
+
+    - name: Install Python test dependencies (hash-pinned)
+      shell: bash
+      run: python3 -m pip install --require-hashes -r requirements-ci.txt
+
+    - name: Build packages
+      if: inputs.build-packages == 'true'
+      shell: bash
+      run: |
+        npm ci --ignore-scripts
+        export PATH="$PWD/node_modules/.bin:$PATH"
+        bash scripts/package.sh
+
+    - name: Calendar bridge compile and framing check
+      shell: bash
+      run: python3 tests/check_calendar_bridge_macos.py
+
+    - name: Smoke test (two launches, persistence)
+      shell: bash
+      run: python3 scripts/check-dev.py
+
+    - name: Frame and dashboard regression suite
+      # Still run when the smoke test fails, so one run reports both.
+      if: ${{ always() && inputs.run-capture == 'true' }}
+      shell: bash
+      env:
+        CAPTURE_OUT: ${{ runner.temp }}/captures
+      run: bash scripts/capture.sh
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: ${{ always() && inputs.run-capture == 'true' && inputs.capture-artifact-name != '' }}
+      with:
+        name: ${{ inputs.capture-artifact-name }}
+        path: ${{ runner.temp }}/captures
+        if-no-files-found: ignore
