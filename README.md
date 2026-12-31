@@ -1,6 +1,6 @@
 # Titan LCARS for Firefox
 
-The optional, unsupported LCARS frame targets Firefox 162.0 on macOS with Nova and horizontal or vertical tabs (sidebar on the left). The color theme and dashboard work without the frame. Local builds produce unsigned packages; signed beta builds are unlisted.
+The optional, unsupported LCARS frame targets Firefox 162.0 on macOS and Linux (KDE/GNOME CSD and system title bars) with Nova and horizontal or vertical tabs (sidebar on the left). The color theme and dashboard work without the frame. Local builds produce unsigned packages; signed beta builds are unlisted.
 
 [Comparisons and results](docs/comparison/README.md) · [Preview](docs/INSTALL.md) · [Maintenance](docs/FRAGILITY.md) · [TODO](TODO.md)
 
@@ -20,7 +20,7 @@ Two minutes, two parts. The add-ons work on their own; the frame is the optional
 
 To uninstall the frame: quit Firefox, delete the profile's `chrome/` folder (or rename your `chrome.titan-backup-*` folder back to `chrome/`), and remove the two Titan lines the installer added to `user.js`. The add-ons uninstall normally from `about:addons`. Full details, including the developer preview, are in [docs/INSTALL.md](docs/INSTALL.md).
 
-**Known limitation:** vertical tabs are supported with the sidebar on the **left** only. If you move the sidebar to the right (`sidebar.position_start` off), the frame deliberately steps aside and Firefox's native chrome shows through — a few Titan colours (nav buttons, URL field) still apply, but the elbows, rails and tab pills do not.
+**Known limitation:** vertical tabs are supported with the sidebar on the **left** only. If you move the sidebar to the right (`sidebar.position_start` off), the frame deliberately steps aside and Firefox's native chrome shows through — a few Titan colours (nav buttons, URL field) still apply, but the elbows, rails and tab pills do not. On Linux, window controls stay in Firefox's toolbar flow (following the desktop's button layout); Windows title bars remain unsupported.
 
 ## Slim rail option
 
@@ -36,7 +36,7 @@ The elbows narrow to a 20 px bar, and the page gains 64 px. All four coloured ra
 
 Use **Wallpaper** at the top right of a new tab (the picture icon on narrow screens). Choose a JPG, PNG or WebP up to 25 MiB. Firefox saves a local JPEG copy, up to 3,200 px on the long side, not the file path. Opacity (0–100%) and blur (0–32 px) preview live. Open dashboards in the same profile update when you commit a change. **Restore Titan** removes the saved image and resets both sliders to 70% and 6 px. It leaves shortcuts alone.
 
-This is a CSS glass effect, not desktop transparency. The image appears only inside the dashboard. A dark tint keeps labels legible even at full opacity. The frame has its own matching slate backdrop. The outer elbow fill extends to the edge so macOS controls the window radius.
+This is a CSS glass effect, not desktop transparency. The image appears only inside the dashboard. A dark tint keeps labels legible even at full opacity. The frame has its own matching slate backdrop. The outer elbow fill extends to the edge so the OS controls the window radius.
 
 ## Build and test
 
