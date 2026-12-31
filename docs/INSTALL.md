@@ -1,6 +1,6 @@
 # Install Titan LCARS
 
-Targets Firefox 162.0 on macOS with the Nova theme. The add-ons and the frame install separately: the add-ons are signed on AMO, the frame is a local `chrome/` folder.
+Targets Firefox 162.0 on macOS and Linux with the Nova theme. The add-ons and the frame install separately: the add-ons are signed on AMO, the frame is a local `chrome/` folder.
 
 ## Quick install (recommended)
 
@@ -14,6 +14,7 @@ Targets Firefox 162.0 on macOS with the Nova theme. The add-ons and the frame in
    * `./scripts/install-frame.sh /path/to/profile` targets a profile folder directly.
    * `./scripts/install-frame.sh --all` installs into every launched profile.
    * `./scripts/install-frame.sh --dry-run` previews without changing anything.
+   * Automatic profile discovery targets macOS. On Linux (including Flatpak profiles), pass the profile folder directly (`./scripts/install-frame.sh /path/to/profile`) or follow the manual steps below.
 3. **Optional:** add the boolean pref `titan.slimRail` in `about:config` for the narrower 32 px outer column with horizontal or vertical tabs (see the README).
 
 **Sidebar side:** the frame supports the sidebar on the left only. With the sidebar moved to the right, the frame steps aside and Firefox's native chrome shows (some Titan colours still apply).
